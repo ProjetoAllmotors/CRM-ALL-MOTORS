@@ -3,13 +3,8 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { useUserRole } from '../auth/userRoleStore'
 import { useDateFilter } from '../components/layout/DateFilterContext'
-
-const metrics = [
-  { title: 'Veículos vendidos', value: '48', change: '↑ 20%', note: 'vs. outubro · rede', detail: 'Meta mensal: 60 veículos', progress: 80 },
-  { title: 'Receita do mês', value: 'R$ 412.800', change: '↑ 18,4%', note: 'vs. outubro · rede', detail: 'Ticket médio: R$ 8.600', progress: 72 },
-  { title: 'Conversão Test-Ride', value: '64%', change: '↑ 8 p.p.', note: 'vs. outubro · rede', detail: '32 vendas em 50 experiências', progress: 64 },
-  { title: 'Mix de vendas', value: '75% / 25%', change: '36 / 12', note: 'veículos', detail: 'Autopropelidos / Ciclomotores + B2B', progress: 75 },
-]
+import { useEffect, useState } from 'react'
+import { crmService, type DashboardResumoDTO } from '../services/crmService'
 
 const revenue = [
   { date: '01 nov', value: 110 }, { date: '03 nov', value: 145 }, { date: '05 nov', value: 128 },
@@ -35,13 +30,25 @@ const actions = [
 export function DashboardPage() {
   const { role, userName } = useUserRole()
   const { selectedDate } = useDateFilter()
-  const sellerMetrics = [
-    { title: 'Vendas do mês', value: '8', change: '↑ 2', note: 'vs. outubro', detail: 'Meta mensal: 12 vendas', progress: 67 },
-    { title: 'Comissão estimada', value: 'R$ 6.240', change: '↑ 12%', note: 'vs. outubro', detail: 'Calculada sobre as vendas registradas', progress: 72 },
-    { title: 'Conversão Test-Ride', value: '60%', change: '↑ 5 p.p.', note: 'vs. outubro', detail: '6 vendas em 10 experiências', progress: 60 },
-    { title: 'Oportunidades ativas', value: '6', change: '↑ 1', note: 'esta semana', detail: '3 follow-ups pendentes', progress: 50 },
+  const [resumo, setResumo] = useState<DashboardResumoDTO | null>(null)
+  const [erroResumo, setErroResumo] = useState('')
+
+  useEffect(() => {
+    crmService.obterResumoDashboard()
+      .then(setResumo)
+      .catch((error: unknown) => setErroResumo(error instanceof Error ? error.message : 'Não foi possível carregar as métricas.'))
+  }, [])
+
+  const faturamentoFormatado = resumo
+    ? resumo.faturamentoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    : 'R$ 0'
+  const realMetrics = [
+    { title: 'Leads cadastrados', value: resumo ? String(resumo.totalLeads) : '—', change: 'Dados reais', note: 'base atual', detail: 'Clientes no CRM', progress: resumo?.totalLeads ? 100 : 0 },
+    { title: 'Receita fechada', value: resumo ? faturamentoFormatado : '—', change: 'Dados reais', note: 'pedidos ativos', detail: 'Faturamento sem cancelados', progress: resumo?.vendasFechadas ? 100 : 0 },
+    { title: 'Test-rides agendados', value: resumo ? String(resumo.testRidesAgendados) : '—', change: 'Dados reais', note: 'agendados', detail: 'Experiências registradas', progress: resumo?.testRidesAgendados ? 100 : 0 },
+    { title: 'Propostas abertas', value: resumo ? String(resumo.propostasAbertas) : '—', change: 'Dados reais', note: 'em análise', detail: resumo ? `${resumo.vendasFechadas} vendas fechadas` : 'Pedidos registrados', progress: resumo?.propostasAbertas ? 100 : 0 },
   ]
-  const visibleMetrics = role === 'admin' ? metrics : sellerMetrics
+  const visibleMetrics = realMetrics
   const visibleActions = actions.filter((action) =>
     action.date === selectedDate && (role === 'admin' || action.responsible === userName),
   )
@@ -56,6 +63,8 @@ export function DashboardPage() {
         </div>
         <QuickActionButtons />
       </div>
+
+      {erroResumo && <p role="alert" className="mt-4 rounded-lg bg-rose-950 px-4 py-3 text-xs text-rose-200">{erroResumo}</p>}
 
       <div className="mb-3 mt-8 flex items-center justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{role === 'admin' ? 'Performance da região selecionada' : 'Sua performance neste mês'}</p>

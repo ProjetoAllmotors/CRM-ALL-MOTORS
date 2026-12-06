@@ -4,11 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Eye, EyeOff } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useUserRole, type UserRole } from '../auth/userRoleStore'
+import { useUserRole } from '../auth/userRoleStore'
+import { ApiError } from '../services/api'
+import { loginRequest } from '../auth/authService'
 
 const loginSchema = z.object({
   email: z.string().email('Informe um e-mail válido'),
-  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
+  password: z.string().min(1, 'Informe sua senha'),
 })
 
 type LoginData = z.infer<typeof loginSchema>
@@ -16,26 +18,29 @@ type LoginData = z.infer<typeof loginSchema>
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [loginError, setLoginError] = useState<string | null>(null)
   const navigate = useNavigate()
-  const { setProfile } = useUserRole()
+  const { login } = useUserRole()
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'operacao@allmotorsbrasil.com.br', password: 'demonstracao' },
+    defaultValues: { email: '', password: '' },
   })
 
-  const onSubmit = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 350))
-    setProfile('admin')
-    navigate('/dashboard')
-  }
-
-  function enterDemo(role: UserRole) {
-    setProfile(role)
-    navigate(role === 'admin' ? '/dashboard' : '/pipeline')
+  const onSubmit = async (data: LoginData) => {
+    setLoginError(null)
+    try {
+      const usuario = await loginRequest(data.email, data.password)
+      login(usuario)
+      navigate(usuario.perfil === 'ADMIN' ? '/dashboard' : '/pipeline')
+    } catch (error) {
+      setLoginError(error instanceof ApiError
+        ? error.message
+        : 'Não foi possível entrar. Verifique a conexão e tente novamente.')
+    }
   }
 
   const isLight = theme === 'light'
@@ -92,6 +97,7 @@ export function LoginPage() {
               </div>
               {errors.password && <p className="mt-1 text-[10px] text-rose-300">{errors.password.message}</p>}
             </div>
+            {loginError && <p role="alert" className="rounded-md bg-rose-950/60 px-3 py-2 text-[10px] text-rose-200">{loginError}</p>}
             <div className="flex items-center justify-between">
               <label className={`flex items-center gap-1.5 text-[9px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
                 <input type="checkbox" className="h-3 w-3 rounded border-[#26354D] accent-brand-500" />
@@ -103,22 +109,6 @@ export function LoginPage() {
               {isSubmitting ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
-
-          <section className={`mt-3 rounded-md border p-3 ${isLight ? 'border-slate-200 bg-white' : 'border-border bg-elevated'}`} aria-label="Acesso de demonstração">
-            <h2 className={`text-[9px] font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>Acesso de demonstração</h2>
-            <p className={`mt-1 text-[8px] leading-relaxed ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Escolha um perfil para apresentar o sistema, sem digitar dados.</p>
-            <div className="mt-2 space-y-1.5">
-              <button type="button" onClick={() => enterDemo('admin')} className={`flex h-8 w-full items-center justify-center rounded-md border text-[9px] ${isLight ? 'border-slate-300 text-slate-700 hover:bg-slate-50' : 'border-[#26354D] text-slate-200 hover:bg-raised'}`}>
-                Entrar como Administrador
-              </button>
-              <button type="button" onClick={() => enterDemo('seller')} className={`flex h-8 w-full items-center justify-center rounded-md border text-[9px] ${isLight ? 'border-slate-300 text-slate-700 hover:bg-slate-50' : 'border-[#26354D] text-slate-200 hover:bg-raised'}`}>
-                Entrar como Vendedor
-              </button>
-            </div>
-            <p className={`mt-2 text-[7px] leading-relaxed ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-              Administrador: Marina Costa. Vendedor: Rafael Mendes. Para login manual, use o e-mail do usuário e a senha demonstrativa.
-            </p>
-          </section>
 
           <p className={`mt-4 text-center text-[8px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
         </div>

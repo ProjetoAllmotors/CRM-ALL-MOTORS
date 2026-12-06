@@ -12,8 +12,6 @@ import { QuickReplyDialog } from './QuickReplyDialog'
 export interface LeadDetails {
   name: string
   city: string
-  model: string
-  payment: string
 }
 
 export interface RideDetails {

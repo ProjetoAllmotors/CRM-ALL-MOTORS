@@ -45,8 +45,6 @@ function LeadSummary({ details }: { details: LeadDetails }) {
     <div className="space-y-2 text-[10px]">
       <SummaryRow label="Cliente" value={details.name} />
       <SummaryRow label="Cidade" value={details.city} />
-      <SummaryRow label="Interesse" value={details.model} />
-      <SummaryRow label="Pagamento" value={details.payment} />
     </div>
   )
 }

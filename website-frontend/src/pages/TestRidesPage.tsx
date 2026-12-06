@@ -1,30 +1,32 @@
 import { useState } from 'react'
-import { CalendarDays, ChevronDown } from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { useUserRole } from '../auth/userRoleStore'
 import { useDateFilter } from '../components/layout/DateFilterContext'
+import { ApiError } from '../services/api'
+import { crmQueryKeys, crmService } from '../services/crmService'
 
-const rides = [
-  { time: '09:30', name: 'Mariana Costa', model: 'K1-May • Grafeno', status: 'Concluído', note: 'Triagem concluída · termo de responsabilidade', warning: false, responsible: 'Rafael Mendes', date: '2026-11-18' },
-  { time: '11:00', name: 'Carlos Eduardo', model: 'Bosch 1000W • Chumbo', status: 'Confirmado', note: 'Triagem concluída · termo de responsabilidade', warning: false, responsible: 'Rafael Mendes', date: '2026-11-18' },
-  { time: '14:30', name: 'Ana Beatriz', model: 'Ciclomotor 1200W • Chumbo', status: 'Validar CNH', note: 'CNH A / ACC · documento pendente', warning: true, responsible: 'Bruna Nogueira', date: '2026-11-18' },
-  { time: '16:00', name: 'Pedro Alves', model: 'K-Zero • Chumbo', status: 'Confirmado', note: 'Triagem concluída · termo de responsabilidade', warning: false, responsible: 'Diego Alves', date: '2026-11-18' },
-]
+const rideStatuses = {
+  AGENDADO: 'Agendado',
+  REALIZADO: 'Realizado',
+  CANCELADO: 'Cancelado',
+  NO_SHOW: 'Não compareceu',
+}
 
-const vehicles = [
-  { name: 'K1-May · DEMO-01', detail: 'Grafeno · 428 km', percent: 92, status: 'Disponível', warning: false },
-  { name: 'ALL-B1Z · DEMO-02', detail: 'Lítio · 612 km', percent: 68, status: 'Em Test-Ride', warning: false },
-  { name: 'K-Zero · DEMO-03', detail: 'Chumbo · 201 km', percent: 24, status: 'Recarregando', warning: true },
-  { name: 'Ciclomotor · DEMO-04', detail: 'Chumbo · 890 km', percent: 83, status: 'Disponível', warning: false },
-]
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function TestRidesPage() {
   const [activeTab, setActiveTab] = useState<'agenda' | 'frota'>('agenda')
-  const { role, userName } = useUserRole()
+  const { role } = useUserRole()
   const { selectedDate } = useDateFilter()
-  const visibleRides = rides.filter((ride) =>
-    ride.date === selectedDate && (role === 'admin' || ride.responsible === userName),
-  )
+  const ridesQuery = useQuery({ queryKey: crmQueryKeys.testRides, queryFn: crmService.listarTestRides })
+  const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
+  const rides = ridesQuery.data ?? []
+  const vehicles = catalogQuery.data ?? []
+  const visibleRides = rides
+    .filter((ride) => ride.dataAgendada.slice(0, 10) === selectedDate)
+    .sort((left, right) => left.dataAgendada.localeCompare(right.dataAgendada))
   const selectedDateLabel = new Date(`${selectedDate}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const capitalizedDateLabel = selectedDateLabel.charAt(0).toUpperCase() + selectedDateLabel.slice(1)
 
@@ -32,31 +34,17 @@ export function TestRidesPage() {
     <div className="mx-auto max-w-[1152px]">
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
         <div>
-          <h1 className="font-heading text-[28px] font-semibold tracking-tight">Test-Rides &amp; frota</h1>
-          <p className="mt-1 text-sm text-slate-400">Experiências que transformam interesse em vendas.</p>
+          <h1 className="font-heading text-[28px] font-semibold tracking-tight">Test-Rides &amp; catálogo</h1>
+          <p className="mt-1 text-sm text-slate-400">{role === 'admin' ? 'Agenda e veículos disponíveis.' : 'Sua agenda de test rides e veículos disponíveis.'}</p>
         </div>
         <QuickActionButtons />
       </div>
 
       <div className="mb-5 mt-7 flex flex-wrap items-center gap-3">
-        <button className="flex h-8 items-center gap-2 rounded-md bg-[#172B49] px-3 text-[10px] text-slate-200">Recife · Piedade <ChevronDown className="h-3 w-3" /></button>
+        <span className="rounded-md bg-[#172B49] px-3 py-2 text-[10px] text-slate-200">Data: {selectedDate}</span>
         <div className="ml-auto flex rounded-lg bg-elevated p-1" role="tablist" aria-label="Visualização de Test-Rides">
-          <button
-            role="tab"
-            aria-selected={activeTab === 'agenda'}
-            onClick={() => setActiveTab('agenda')}
-            className={`rounded-md px-3 py-1.5 text-[10px] ${activeTab === 'agenda' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400'}`}
-          >
-            Agenda
-          </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === 'frota'}
-            onClick={() => setActiveTab('frota')}
-            className={`rounded-md px-3 py-1.5 text-[10px] ${activeTab === 'frota' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400'}`}
-          >
-            Frota
-          </button>
+          <button type="button" role="tab" aria-selected={activeTab === 'agenda'} onClick={() => setActiveTab('agenda')} className={`rounded-md px-3 py-1.5 text-[10px] ${activeTab === 'agenda' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400'}`}>Agenda</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'frota'} onClick={() => setActiveTab('frota')} className={`rounded-md px-3 py-1.5 text-[10px] ${activeTab === 'frota' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400'}`}>Veículos</button>
         </div>
       </div>
 
@@ -64,54 +52,69 @@ export function TestRidesPage() {
         {activeTab === 'agenda' && (
           <article className="rounded-xl bg-elevated p-5 sm:p-6">
             <h2 className="text-base font-semibold">{capitalizedDateLabel}</h2>
-            <p className="mt-1 text-[11px] text-slate-400">{visibleRides.length} agendamentos na sua visualização</p>
-            <div className="mt-6 space-y-4">
-              {visibleRides.map((ride) => (
-                <div key={ride.time} className="grid grid-cols-[52px_minmax(0,1fr)] items-start gap-3">
-                  <span className="pt-3 text-xs text-slate-400">{ride.time}</span>
-                  <article className={`rounded-lg border-l-[3px] ${ride.warning ? 'border-warning' : 'border-brand-500'} bg-raised p-4`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-xs font-semibold">{ride.name}</h3>
-                        <p className="mt-1.5 text-[10px] text-slate-400">{ride.model}</p>
-                      </div>
-                      <span className={`rounded-md bg-[#142E4A] px-2 py-1.5 text-[9px] ${ride.warning ? 'text-warning' : 'text-emerald-300'}`}>{ride.status}</span>
+            <p className="mt-1 text-[11px] text-slate-400">{ridesQuery.isLoading ? 'Carregando agenda...' : `${visibleRides.length} agendamentos`}</p>
+            {ridesQuery.isError ? (
+              <p role="alert" className="mt-5 text-sm text-rose-300">{ridesQuery.error instanceof ApiError ? ridesQuery.error.message : 'Não foi possível carregar a agenda.'}</p>
+            ) : (
+              <div className="mt-6 space-y-4">
+                {visibleRides.map((ride) => {
+                  const time = ride.dataAgendada.slice(11, 16)
+                  return (
+                    <div key={ride.id} className="grid grid-cols-[52px_minmax(0,1fr)] items-start gap-3">
+                      <span className="pt-3 text-xs text-slate-400">{time}</span>
+                      <article className={`rounded-lg border-l-[3px] ${ride.status === 'AGENDADO' ? 'border-brand-500' : 'border-slate-500'} bg-raised p-4`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-xs font-semibold">{ride.clienteNome}</h3>
+                            <p className="mt-1.5 text-[10px] text-slate-400">{ride.veiculoModelo}</p>
+                          </div>
+                          <span className="rounded-md bg-[#142E4A] px-2 py-1.5 text-[9px] text-slate-200">{rideStatuses[ride.status]}</span>
+                        </div>
+                        {ride.observacoes && <p className="mt-3 text-[10px] text-slate-400">{ride.observacoes}</p>}
+                      </article>
                     </div>
-                    <p className={`mt-4 text-[10px] ${ride.warning ? 'text-warning' : 'text-emerald-300'}`}>{ride.note}</p>
-                  </article>
-                </div>
-              ))}
-            </div>
-            <p className="mt-7 text-[10px] text-slate-400">Duração padrão de 30 min • intervalo de recarga reservado</p>
+                  )
+                })}
+                {!ridesQuery.isLoading && visibleRides.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Não há test rides agendados para esta data.</p>}
+              </div>
+            )}
+            <p className="mt-7 text-[10px] text-slate-400">Consulte disponibilidade e documentação antes de liberar o veículo.</p>
           </article>
         )}
 
         <article className="rounded-xl bg-elevated p-5 sm:p-6">
-          <h2 className="text-base font-semibold">Prontos para uma volta</h2>
-          <p className="mt-1 text-[11px] text-slate-400">Saúde e disponibilidade da frota</p>
-          <div className="mt-7 space-y-7">
-            {vehicles.map((vehicle) => (
-              <div key={vehicle.name}>
-                <h3 className="text-xs font-semibold">{vehicle.name}</h3>
-                <p className="mt-2 text-[10px] text-slate-400">{vehicle.detail}</p>
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="h-1.5 flex-1 rounded-full bg-[#334155]">
-                    <div className={`h-full rounded-full ${vehicle.warning ? 'bg-warning' : 'bg-success'}`} style={{ width: `${vehicle.percent}%` }} />
+          <h2 className="text-base font-semibold">Veículos disponíveis</h2>
+          <p className="mt-1 text-[11px] text-slate-400">Estoque ativo do catálogo</p>
+          {catalogQuery.isError ? (
+            <p role="alert" className="mt-5 text-sm text-rose-300">{catalogQuery.error instanceof ApiError ? catalogQuery.error.message : 'Não foi possível carregar os veículos.'}</p>
+          ) : (
+            <div className="mt-7 space-y-5">
+              {vehicles.map((vehicle) => (
+                <div key={vehicle.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-semibold">{vehicle.modelo}</h3>
+                      <p className="mt-2 text-[10px] text-slate-400">{vehicle.categoria} · {vehicle.autonomiaKm} km · {vehicle.velocidadeMaxKmh} km/h</p>
+                    </div>
+                    <span className="text-right text-[10px] text-slate-300">{vehicle.estoqueDisponivel} em estoque<br />{currency.format(vehicle.precoSugerido)}</span>
                   </div>
-                  <span className="w-8 text-right text-[10px]">{vehicle.percent}%</span>
+                  <div className="mt-3 h-1.5 rounded-full bg-[#334155]">
+                    <div className={`h-full rounded-full ${vehicle.estoqueDisponivel > 0 ? 'bg-success' : 'bg-warning'}`} style={{ width: `${Math.min(100, vehicle.estoqueDisponivel * 10)}%` }} />
+                  </div>
+                  <p className={`mt-2 text-[10px] ${vehicle.estoqueDisponivel > 0 ? 'text-emerald-300' : 'text-warning'}`}>{vehicle.ativo && vehicle.estoqueDisponivel > 0 ? 'Disponível' : 'Indisponível'}</p>
                 </div>
-                <p className={`mt-2 text-[10px] ${vehicle.warning ? 'text-warning' : 'text-emerald-300'}`}>{vehicle.status}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+              {catalogQuery.isLoading && <p role="status" className="text-sm text-slate-300">Carregando veículos...</p>}
+              {catalogQuery.isSuccess && vehicles.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Não há veículos ativos no catálogo.</p>}
+            </div>
+          )}
         </article>
       </section>
 
       <div className="mt-5 flex items-center gap-2 rounded-md bg-[#142E4A] px-3 py-2 text-[10px] text-warning">
         <CalendarDays className="h-3 w-3 shrink-0" />
-        Atenção: CNH A ou ACC obrigatória na categoria ciclomotor. Não liberar saída com documentação pendente.
+        Atenção: valide a documentação exigida para a categoria antes do test ride.
       </div>
-      <p className="mt-5 text-[10px] text-slate-500">Operação demonstrativa • valores e registros de exemplo</p>
     </div>
   )
 }

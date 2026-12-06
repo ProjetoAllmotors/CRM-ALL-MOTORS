@@ -1,15 +1,18 @@
 import { useForm } from 'react-hook-form'
 import type { ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ModalShell } from './ModalShell'
 import type { LeadDetails } from './QuickActionDialog'
+import { ApiError } from '../../services/api'
+import { crmQueryKeys, crmService } from '../../services/crmService'
 
 const leadSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome do lead'),
+  phone: z.string().trim().min(8, 'Informe um telefone válido').max(20, 'Telefone muito longo'),
+  email: z.union([z.literal(''), z.string().email('Informe um e-mail válido')]),
   city: z.string().trim().min(2, 'Informe a cidade e o estado'),
-  model: z.string().min(1, 'Selecione um modelo'),
-  payment: z.string().min(1, 'Selecione uma forma de pagamento'),
 })
 
 type LeadFormValues = z.infer<typeof leadSchema>
@@ -20,38 +23,55 @@ interface LeadFormDialogProps {
 }
 
 export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
-  const { register, handleSubmit, formState: { errors } } = useForm<LeadFormValues>({
+  const queryClient = useQueryClient()
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
-    defaultValues: { name: '', city: '', model: 'K-Zero · R$ 5.900', payment: 'Pix' },
+    defaultValues: { name: '', phone: '', email: '', city: '' },
   })
+
+  async function submit(values: LeadFormValues) {
+    try {
+      await crmService.criarCliente({
+        nome: values.name,
+        telefone: values.phone,
+        email: values.email || undefined,
+        cidade: values.city,
+        origemLead: 'SITE',
+      })
+      await queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes })
+      onSuccess({
+        name: values.name,
+        city: values.city,
+      })
+    } catch (error) {
+      setError('root.serverError', {
+        type: 'server',
+        message: error instanceof ApiError ? error.message : 'Não foi possível salvar o lead. Tente novamente.',
+      })
+    }
+  }
 
   return (
     <ModalShell title="Novo Lead" description="Registre uma oportunidade para a rede All Motors." onClose={onClose}>
-      <form onSubmit={handleSubmit(onSuccess)} className="space-y-4">
+      <form onSubmit={handleSubmit(submit)} className="space-y-4">
         <Field label="Nome do cliente" error={errors.name?.message}>
           <input {...register('name')} placeholder="Ex.: Fernanda Rocha" className="field-control" />
+        </Field>
+        <Field label="Telefone" error={errors.phone?.message}>
+          <input {...register('phone')} type="tel" autoComplete="tel" placeholder="(81) 99999-0000" className="field-control" />
+        </Field>
+        <Field label="E-mail (opcional)" error={errors.email?.message}>
+          <input {...register('email')} type="email" autoComplete="email" placeholder="cliente@exemplo.com" className="field-control" />
         </Field>
         <Field label="Cidade e UF" error={errors.city?.message}>
           <input {...register('city')} placeholder="Ex.: Recife, PE" className="field-control" />
         </Field>
-        <Field label="Modelo de interesse" error={errors.model?.message}>
-          <select {...register('model')} className="field-control">
-            <option>K-Zero · R$ 5.900</option>
-            <option>K1-May · R$ 8.900</option>
-            <option>ALL-B1Z · R$ 9.900</option>
-            <option>Ciclomotor · R$ 12.900</option>
-          </select>
-        </Field>
-        <Field label="Forma de pagamento" error={errors.payment?.message}>
-          <select {...register('payment')} className="field-control">
-            <option>Pix</option>
-            <option>Cartão de crédito · 12x</option>
-            <option>Financiamento</option>
-          </select>
-        </Field>
+        {errors.root?.serverError && <p role="alert" className="text-[10px] text-rose-300">{errors.root.serverError.message}</p>}
         <div className="flex gap-3 pt-1">
           <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Cancelar</button>
-          <button type="submit" className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700">Criar Lead</button>
+          <button type="submit" disabled={isSubmitting} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
+            {isSubmitting ? 'Salvando...' : 'Criar Lead'}
+          </button>
         </div>
       </form>
     </ModalShell>

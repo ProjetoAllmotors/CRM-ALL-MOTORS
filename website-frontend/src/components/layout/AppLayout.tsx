@@ -17,21 +17,16 @@ export function AppLayout() {
     window.localStorage.getItem('crm-theme') === 'light' ? 'light' : 'dark'
   ))
   const [selectedDate, setSelectedDate] = useState(() => (
-    window.localStorage.getItem('crm-selected-date') || '2026-11-18'
+    window.localStorage.getItem('crm-selected-date') || localDateToday()
   ))
   const { region, openRegionFilter, openGlobalSearch } = useQuickActions()
-  const { role, userName, setProfile } = useUserRole()
+  const { role, userName, logout: logoutSession } = useUserRole()
   const navigate = useNavigate()
 
   function toggleTheme() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark'
     window.localStorage.setItem('crm-theme', nextTheme)
     setTheme(nextTheme)
-  }
-
-  function signOut() {
-    setProfile('admin')
-    navigate('/login')
   }
 
   function toggleSidebar() {
@@ -135,7 +130,7 @@ export function AppLayout() {
             </button>
             <button
               type="button"
-              onClick={signOut}
+              onClick={logoutSession}
               className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-raised px-2.5 text-[10px] text-slate-200 hover:bg-slate-700"
             >
               <LogOut className="h-3.5 w-3.5" />Sair
@@ -154,6 +149,13 @@ export function AppLayout() {
     </div>
     </DateFilterContext.Provider>
   )
+}
+
+function localDateToday() {
+  const date = new Date()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {

@@ -1,22 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Download, TrendingUp, Clock3, Percent, Smile } from 'lucide-react'
-
-const dataByPeriod = {
-  '7 dias': { completed: '100%', followup: '33%', conversion: '33%', satisfaction: '5,0/5', time: '16,9 dias' },
-  '30 dias': { completed: '95%', followup: '40%', conversion: '55%', satisfaction: '4,8/5', time: '24,4 dias' },
-  '90 dias': { completed: '92%', followup: '38%', conversion: '48%', satisfaction: '4,6/5', time: '21,2 dias' },
-}
+import { crmService, type DashboardResumoDTO } from '../services/crmService'
 
 export function ResultsPage() {
-  const [period, setPeriod] = useState<keyof typeof dataByPeriod>('30 dias')
-  const data = dataByPeriod[period]
+  const [period, setPeriod] = useState<'7 dias' | '30 dias' | '90 dias'>('30 dias')
+  const [resumo, setResumo] = useState<DashboardResumoDTO | null>(null)
+  const [erroResumo, setErroResumo] = useState('')
+
+  useEffect(() => {
+    crmService.obterResumoDashboard()
+      .then(setResumo)
+      .catch((error: unknown) => setErroResumo(error instanceof Error ? error.message : 'Não foi possível carregar as métricas.'))
+  }, [])
+
+  const propostasAbertas = resumo?.propostasAbertas
+  const vendasFechadas = resumo?.vendasFechadas
+  const conversao = propostasAbertas !== undefined && vendasFechadas !== undefined
+    ? propostasAbertas + vendasFechadas > 0
+      ? `${Math.round((vendasFechadas / (propostasAbertas + vendasFechadas)) * 100)}%`
+      : '0%'
+    : '—'
 
   return (
     <div className="mx-auto max-w-[1152px]">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
           <h1 className="font-heading text-[28px] font-semibold tracking-tight">Indicadores e resultados</h1>
-          <p className="mt-1 text-sm text-slate-400">Resultados comerciais dos últimos {period}.</p>
+          <p className="mt-1 text-sm text-slate-400">Resumo comercial atual; filtros por período ainda não disponíveis.</p>
         </div>
         <button type="button" className="flex h-9 items-center gap-2 self-start rounded-md border border-[#26354D] px-3 text-[10px] text-slate-300 hover:bg-raised"><Download className="h-3.5 w-3.5" />Exportar</button>
       </header>
@@ -29,12 +39,14 @@ export function ResultsPage() {
         <button type="button" className="ml-auto h-8 rounded-md bg-brand-500 px-3 text-[9px] font-semibold text-white">Aplicar período</button>
       </div>
 
+      {erroResumo && <p role="alert" className="mt-4 rounded-lg bg-rose-950 px-4 py-3 text-xs text-rose-200">{erroResumo}</p>}
+
       <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Registros concluídos', value: data.completed, note: '9 de 9 registros', icon: TrendingUp, tone: 'emerald' },
-          { label: 'Follow-up no prazo', value: data.followup, note: '1 de 3 vencidas', icon: Clock3, tone: 'warning' },
-          { label: 'Conversão de propostas', value: data.conversion, note: '1 de 3 propostas', icon: Percent, tone: 'blue' },
-          { label: 'Satisfação pós-venda', value: data.satisfaction, note: 'Média das avaliações', icon: Smile, tone: 'emerald' },
+          { label: 'Leads cadastrados', value: resumo ? String(resumo.totalLeads) : '—', note: 'Registros atuais no CRM', icon: TrendingUp, tone: 'emerald' },
+          { label: 'Test-rides agendados', value: resumo ? String(resumo.testRidesAgendados) : '—', note: 'Experiências em andamento', icon: Clock3, tone: 'warning' },
+          { label: 'Conversão de propostas', value: conversao, note: `${vendasFechadas ?? '—'} vendas fechadas`, icon: Percent, tone: 'blue' },
+          { label: 'Faturamento fechado', value: resumo ? resumo.faturamentoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—', note: 'Pedidos não cancelados', icon: Smile, tone: 'emerald' },
         ].map(({ label, value, note, icon: Icon, tone }) => (
           <article key={label} className="rounded-xl bg-elevated p-4">
             <div className="flex items-start justify-between"><p className="text-[10px] text-slate-400">{label}</p><Icon className={`h-4 w-4 ${tone === 'warning' ? 'text-warning' : tone === 'blue' ? 'text-[#66A5FF]' : 'text-emerald-300'}`} /></div>

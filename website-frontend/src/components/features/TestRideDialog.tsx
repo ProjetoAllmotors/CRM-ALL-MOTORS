@@ -1,17 +1,19 @@
 import { useForm } from 'react-hook-form'
 import type { ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { AlertTriangle } from 'lucide-react'
 import { ModalShell } from './ModalShell'
 import type { RideDetails } from './QuickActionDialog'
+import { ApiError } from '../../services/api'
+import { crmQueryKeys, crmService } from '../../services/crmService'
 
 const rideSchema = z.object({
-  customer: z.string().min(2, 'Selecione um cliente'),
-  store: z.string().min(2, 'Selecione uma loja'),
+  clienteId: z.string().uuid('Selecione um cliente'),
+  veiculoId: z.string().uuid('Selecione um veículo'),
   date: z.string().min(1, 'Informe uma data'),
   time: z.string().min(1, 'Informe um horário'),
-  vehicle: z.string().min(1, 'Selecione um veículo'),
   licenseReviewed: z.boolean().refine((value) => value, 'Confirme a validação da habilitação'),
   termsAccepted: z.boolean().refine((value) => value, 'Confirme o aceite do termo'),
 })
@@ -24,60 +26,93 @@ interface TestRideDialogProps {
 }
 
 export function TestRideDialog({ onClose, onSuccess }: TestRideDialogProps) {
-  const { register, handleSubmit, formState: { errors } } = useForm<RideFormValues>({
+  const queryClient = useQueryClient()
+  const clientsQuery = useQuery({ queryKey: crmQueryKeys.clientes, queryFn: crmService.listarClientes })
+  const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
+  const clients = clientsQuery.data ?? []
+  const vehicles = (catalogQuery.data ?? []).filter((vehicle) => vehicle.ativo)
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RideFormValues>({
     resolver: zodResolver(rideSchema),
     defaultValues: {
-      customer: 'Ana Beatriz · João Pessoa, PB',
-      store: 'João Pessoa / PB',
-      date: '2026-11-19',
+      clienteId: '',
+      veiculoId: '',
+      date: '',
       time: '14:30',
-      vehicle: 'Ciclomotor 1200W · DEMO-04',
       licenseReviewed: false,
       termsAccepted: false,
     },
   })
 
-  function submit(values: RideFormValues) {
+  async function submit(values: RideFormValues) {
+    const cliente = clients.find((candidate) => candidate.id === values.clienteId)
+    const veiculo = vehicles.find((candidate) => candidate.id === values.veiculoId)
+    if (!cliente || !veiculo) {
+      setError('root.serverError', { type: 'server', message: 'Selecione um cliente e um veículo disponíveis.' })
+      return
+    }
+
     const [year, month, day] = values.date.split('-')
-    onSuccess({
-      customer: values.customer.split(' · ')[0],
-      city: values.store,
-      date: `${day}/${month}/${year}`,
-      time: values.time,
-      vehicle: values.vehicle,
-    })
+    try {
+      await crmService.agendarTestRide({
+        clienteId: cliente.id,
+        veiculoId: veiculo.id,
+        dataAgendada: `${values.date}T${values.time}:00`,
+      })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes }),
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.testRides }),
+      ])
+      onSuccess({
+        customer: cliente.nome,
+        city: cliente.cidade || 'Loja All Motors',
+        date: `${day}/${month}/${year}`,
+        time: values.time,
+        vehicle: veiculo.modelo,
+      })
+    } catch (error) {
+      setError('root.serverError', {
+        type: 'server',
+        message: error instanceof ApiError ? error.message : 'Não foi possível agendar o test ride. Tente novamente.',
+      })
+    }
   }
 
   return (
     <ModalShell title="Agendar Test-Ride" description="Uma experiência segura começa com uma boa triagem." onClose={onClose} size="large">
       <form onSubmit={handleSubmit(submit)} className="space-y-3">
-        <Field label="Cliente" error={errors.customer?.message}>
-          <select {...register('customer')} className="field-control">
-            <option>Ana Beatriz · João Pessoa, PB</option>
-            <option>Mariana Costa · Recife, PE</option>
-            <option>Carlos Eduardo · Maceió, AL</option>
-          </select>
-        </Field>
-        <Field label="Loja" error={errors.store?.message}>
-          <select {...register('store')} className="field-control">
-            <option>João Pessoa / PB</option>
-            <option>Recife · Piedade / PE</option>
-            <option>Maceió / AL</option>
-            <option>Natal / RN</option>
+        <Field label="Cliente" error={errors.clienteId?.message}>
+          <select {...register('clienteId')} className="field-control" disabled={clientsQuery.isLoading || clients.length === 0}>
+            <option value="">Selecione um cliente</option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.nome}{client.cidade ? ` · ${client.cidade}` : ''}
+              </option>
+            ))}
           </select>
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Data" error={errors.date?.message}><input type="date" {...register('date')} className="field-control" /></Field>
           <Field label="Horário" error={errors.time?.message}><input type="time" {...register('time')} className="field-control" /></Field>
         </div>
-        <Field label="Veículo demo" error={errors.vehicle?.message}>
-          <select {...register('vehicle')} className="field-control">
-            <option>Ciclomotor 1200W · DEMO-04</option>
-            <option>K1-May 600W · DEMO-01</option>
-            <option>ALL-B1Z 800W · DEMO-02</option>
-            <option>K-Zero 350W · DEMO-03</option>
+        <Field label="Veículo demo" error={errors.veiculoId?.message}>
+          <select {...register('veiculoId')} className="field-control" disabled={catalogQuery.isLoading || vehicles.length === 0}>
+            <option value="">Selecione um veículo</option>
+            {vehicles.map((vehicle) => (
+              <option key={vehicle.id} value={vehicle.id}>
+                {vehicle.modelo} · {vehicle.estoqueDisponivel} em estoque
+              </option>
+            ))}
           </select>
         </Field>
+        {(clientsQuery.isError || catalogQuery.isError) && (
+          <p role="alert" className="text-[10px] text-rose-300">Não foi possível carregar clientes ou veículos. Tente novamente.</p>
+        )}
+        {clientsQuery.isSuccess && clients.length === 0 && (
+          <p className="text-[10px] text-amber-300">Cadastre um cliente antes de agendar um test ride.</p>
+        )}
+        {catalogQuery.isSuccess && vehicles.length === 0 && (
+          <p className="text-[10px] text-amber-300">Não há veículos ativos no catálogo.</p>
+        )}
 
         <div className="rounded-lg border border-warning/30 bg-[#2D2616] p-3">
           <div className="flex items-center gap-2 text-warning">
@@ -96,9 +131,12 @@ export function TestRideDialog({ onClose, onSuccess }: TestRideDialogProps) {
           </label>
           {errors.termsAccepted && <p className="mt-1 text-[9px] text-amber-300">{errors.termsAccepted.message}</p>}
         </div>
+        {errors.root?.serverError && <p role="alert" className="text-[10px] text-rose-300">{errors.root.serverError.message}</p>}
         <div className="flex gap-3 pt-1">
           <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Cancelar</button>
-          <button type="submit" className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700">Confirmar agendamento</button>
+          <button type="submit" disabled={isSubmitting || clients.length === 0 || vehicles.length === 0} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
+            {isSubmitting ? 'Agendando...' : 'Confirmar agendamento'}
+          </button>
         </div>
       </form>
     </ModalShell>

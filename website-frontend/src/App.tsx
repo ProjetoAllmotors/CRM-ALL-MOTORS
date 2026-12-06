@@ -32,36 +32,45 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<AppLayout />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/pipeline" element={<PipelinePage />} />
-              <Route path="/clientes" element={<ClientsPage />} />
-              <Route path="/catalogo" element={<CatalogPage />} />
-              <Route path="/test-rides" element={<TestRidesPage />} />
-              <Route path="/pedidos" element={<OrdersPage />} />
-              <Route path="/propostas" element={<ProposalsPage />} />
-              <Route path="/pos-venda" element={<AftersalesPage />} />
-              <Route path="/encerramentos" element={<ClosingPage />} />
-              <Route path="/omnichannel" element={<OmnichannelPage />} />
-              <Route path="/agenda-follow-ups" element={<FollowupsAgendaPage />} />
-              <Route element={<RequireAdmin />}>
-                <Route path="/assistencia" element={<GenericPage title="Assistência técnica" kind="support" />} />
-                <Route path="/envios" element={<DeliveryPage />} />
-                <Route path="/automacoes" element={<AutomationsPage />} />
-                <Route path="/configuracoes" element={<StoreSettingsPage />} />
-                <Route path="/usuarios" element={<UsersPage />} />
-                <Route path="/regras-acompanhamento" element={<FollowupRulesPage />} />
-                <Route path="/leads" element={<GenericPage title="Leads" kind="leads" />} />
-              </Route>
               <Route path="/recuperar-senha" element={<GenericPage title="Recuperar senha" kind="recovery" />} />
               <Route path="/nova-senha" element={<GenericPage title="Nova senha" kind="recovery" />} />
-              <Route path="/*" element={<Navigate to="/dashboard" replace />} />
+            </Route>
+            <Route element={<RequireAuthentication />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/pipeline" element={<PipelinePage />} />
+                <Route path="/clientes" element={<ClientsPage />} />
+                <Route path="/catalogo" element={<CatalogPage />} />
+                <Route path="/test-rides" element={<TestRidesPage />} />
+                <Route path="/pedidos" element={<OrdersPage />} />
+                <Route path="/propostas" element={<ProposalsPage />} />
+                <Route path="/pos-venda" element={<AftersalesPage />} />
+                <Route path="/encerramentos" element={<ClosingPage />} />
+                <Route path="/omnichannel" element={<OmnichannelPage />} />
+                <Route path="/agenda-follow-ups" element={<FollowupsAgendaPage />} />
+                <Route element={<RequireAdmin />}>
+                  <Route path="/assistencia" element={<GenericPage title="Assistência técnica" kind="support" />} />
+                  <Route path="/envios" element={<DeliveryPage />} />
+                  <Route path="/automacoes" element={<AutomationsPage />} />
+                  <Route path="/configuracoes" element={<StoreSettingsPage />} />
+                  <Route path="/usuarios" element={<UsersPage />} />
+                  <Route path="/regras-acompanhamento" element={<FollowupRulesPage />} />
+                  <Route path="/leads" element={<GenericPage title="Leads" kind="leads" />} />
+                </Route>
+                <Route path="/*" element={<Navigate to="/dashboard" replace />} />
+              </Route>
             </Route>
           </Routes>
         </Suspense>
       </QuickActionProvider>
     </UserRoleProvider>
   )
+}
+
+function RequireAuthentication() {
+  const { isAuthenticated } = useUserRole()
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />
 }
 
 function RequireAdmin() {

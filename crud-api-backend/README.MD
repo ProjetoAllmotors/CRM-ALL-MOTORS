@@ -90,23 +90,74 @@ As variáveis de ambiente necessárias são:
 |---|---|
 | `DB_URL` | URL de conexão com o PostgreSQL |
 | `DB_USER` | Usuário do banco |
-| `DB_PASSWORD` | Senha do banco |
-| `JWT_SECRET` | Chave secreta para assinar os tokens |
+| `DB_PASS` | Senha do banco |
+| `JWT_SECRET` | Segredo aleatório de pelo menos 32 bytes para assinar tokens |
+| `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | Credenciais opcionais do primeiro administrador |
+| `CORS_ALLOWED_ORIGINS` | Origens web permitidas no perfil `prod` (separadas por vírgula) |
 | `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Servidor SMTP para recuperação de senha |
 
-Crie um arquivo `.env.example` com esses nomes e nunca versione valores reais.
+Use `.env.example` como referência para configurar o ambiente e nunca versione credenciais reais.
+O perfil local `dev` é ativado por padrão. Para produção, defina `SPRING_PROFILES_ACTIVE=prod`
+e forneça `DB_URL`, `DB_USER`, `DB_PASS`, `JWT_SECRET` e `CORS_ALLOWED_ORIGINS`; esses valores
+não possuem fallback no perfil `prod`. A documentação Swagger fica desativada em produção.
+O backend aceita login em `POST /api/v1/auth/login`; os endpoints de usuários exigem JWT
+e perfil `ADMIN`. O token tem validade de duas horas em `dev` e uma hora em `prod`.
+
+## Módulos comerciais
+
+Os endpoints abaixo exigem JWT. O ADMIN vê a operação consolidada; funcionários veem
+apenas clientes, test rides, propostas, pedidos e follow-ups da própria carteira.
+A API obtém a identidade do usuário a partir do token.
+
+| Método | Endpoint | Uso |
+|---|---|---|
+| `GET`, `POST` | `/api/v1/clientes` | Listar a carteira ou criar um cliente/lead |
+| `PATCH` | `/api/v1/clientes/{id}/etapa?etapa=TEST_RIDE` | Mover o lead no funil |
+| `GET` | `/api/v1/catalogo` | Listar veículos ativos |
+| `POST` | `/api/v1/catalogo` | Cadastrar veículo (ADMIN) |
+| `GET`, `POST` | `/api/v1/test-rides` | Consultar agenda ou agendar test ride |
+| `GET`, `POST` | `/api/v1/propostas` | Consultar propostas ou gerar uma proposta |
+| `POST` | `/api/v1/pedidos/fechar?propostaId=...&formaPagamento=PIX` | Fechar proposta e baixar estoque |
+| `POST` | `/api/v1/pedidos/{id}/entrega` | Confirmar entrega |
+| `GET`, `POST` | `/api/v1/followups` | Listar ou criar acompanhamentos |
+| `PATCH` | `/api/v1/followups/{id}/concluir` | Concluir acompanhamento |
+| `GET` | `/api/v1/dashboard/resumo` | Consultar métricas conforme o perfil |
+
+O agendamento conflita com outro test ride AGENDADO do mesmo veículo dentro da janela
+de uma hora. Propostas calculam parcelas pela Tabela Price e avançam o cliente para
+`PROPOSTA`; os agendamentos avançam para `TEST_RIDE`.
 
 ## Como executar
 
-1. Suba o banco de dados pela pasta `infra/` com Docker.
-2. Configure as variáveis de ambiente.
-3. Execute:
+1. Na raiz do projeto, suba o banco de dados com Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+2. Configure as variáveis de ambiente, se necessário.
+3. Na pasta `crud-api-backend/allmotors-api/`, execute:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-A API ficará disponível em `http://localhost:8080` e a documentação em `http://localhost:8080/swagger-ui.html`.
+A API ficará disponível em `http://localhost:8080`. A documentação Swagger fica desativada
+no perfil `prod` e, neste momento, não há dependência de documentação incluída no projeto.
+
+## Deploy em container
+
+O [Dockerfile](./allmotors-api/Dockerfile) gera a aplicação com Java 21 e executa o JAR como usuário sem privilégios.
+Na raiz do repositório, copie [`.env.prod.example`](../.env.prod.example) para `.env`, preencha as credenciais
+e inicie os serviços com:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+O PostgreSQL fica apenas na rede interna do Compose; Caddy publica as portas 80 e 443
+e provisiona HTTPS automaticamente para `api.crm.allmotorsbrasil.com.br`. A API publica
+somente o health check em `/actuator/health` sem autenticação; o restante exige JWT.
 
 ## Testes
 

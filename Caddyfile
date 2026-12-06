@@ -1,0 +1,3 @@
+api.crm.allmotorsbrasil.com.br {
+    reverse_proxy allmotors-api:8080
+}

@@ -4,6 +4,8 @@ Sistema de gestão e vendas da **All Motors**, loja especializada em bicicletas 
 
 ### Link de pasta drive com documentos do projeto: https://drive.google.com/drive/u/1/folders/1IBvvB24SCLbenHuDbmocQODjU5iwUpjV
 
+### Visualização no figma: https://www.figma.com/proto/9aZ2VfTTqDz3E3NTAsUzbS/Telas-CRM?node-id=0-1
+
 ## Sobre o projeto
 
 Este repositório reúne toda a base do sistema de CRM da All Motors, usado para acompanhar leads, vendas, estoque, test rides, assistência técnica e pós-venda, tanto pela equipe no computador quanto pelo celular.

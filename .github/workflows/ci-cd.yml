@@ -46,6 +46,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-dependency-path: crud-api-backend/allmotors-api/pom.xml
 
       - name: Executar testes e empacotar
         run: chmod +x mvnw && ./mvnw clean verify

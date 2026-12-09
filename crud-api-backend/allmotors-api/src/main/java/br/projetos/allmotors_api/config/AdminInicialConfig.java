@@ -9,9 +9,11 @@ import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.usuario.model.Usuario;
 import br.projetos.allmotors_api.usuario.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class AdminInicialConfig implements CommandLineRunner {
 
     private final UsuarioRepository repository;
@@ -23,17 +25,25 @@ public class AdminInicialConfig implements CommandLineRunner {
     @Value("${ADMIN_INITIAL_PASSWORD:}")
     private String senha;
 
-    // Cria o primeiro ADMIN somente se não houver nenhum ADMIN ativo.
     @Override
     public void run(String... args) {
         if (email.isBlank() || senha.isBlank()) return;
-        if (repository.countByPerfilAndAtivoTrue(Perfil.ADMIN) > 0) return;
 
-        Usuario admin = new Usuario();
-        admin.setNome("Administrador");
-        admin.setEmail(email.trim().toLowerCase());
+        String emailConfigurado = email.trim().toLowerCase(java.util.Locale.ROOT);
+        Usuario admin = repository.findByEmailIgnoreCase(emailConfigurado)
+                .orElseGet(() -> repository
+                        .findFirstByPerfilAndAtivoTrueOrderByIdAsc(Perfil.ADMIN)
+                        .orElseGet(() -> new Usuario()));
+
+        if (admin.getId() == null) {
+            admin.setNome("Administrador");
+        }
+        admin.setEmail(emailConfigurado);
         admin.setSenhaHash(encoder.encode(senha));
         admin.setPerfil(Perfil.ADMIN);
+        admin.setAtivo(true);
         repository.save(admin);
+
+        log.info("Admin inicial configurado para: {}", emailConfigurado);
     }
 }

@@ -1,3 +1,11 @@
-api.crm.allmotorsbrasil.com.br {
-    reverse_proxy allmotors-api:8080
+:80 {
+    @api path /api/*
+
+    handle @api {
+        reverse_proxy allmotors-api:8080
+    }
+
+    handle {
+        reverse_proxy allmotors-frontend:80
+    }
 }

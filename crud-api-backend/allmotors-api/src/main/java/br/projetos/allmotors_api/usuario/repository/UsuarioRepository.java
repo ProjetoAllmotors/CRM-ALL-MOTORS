@@ -21,8 +21,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     long countByPerfilAndAtivoTrue(Perfil perfil);
 
-    Optional<Usuario> findFirstByPerfilAndAtivoTrueOrderByIdAsc(Perfil perfil);
-
     @Query("""
             select u from Usuario u
             where (cast(:termo as string) is null

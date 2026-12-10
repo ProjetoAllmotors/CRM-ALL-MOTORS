@@ -19,12 +19,51 @@ import br.projetos.allmotors_api.cliente.dto.ClienteRequest;
 import br.projetos.allmotors_api.cliente.model.Cliente;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
+import br.projetos.allmotors_api.common.exception.ConflitoException;
 import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
 import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.usuario.model.Usuario;
 import br.projetos.allmotors_api.usuario.repository.UsuarioRepository;
 
 class ClienteServiceTest {
+
+    @Test
+    void naoPermitePularEtapasDoFunil() {
+        ClienteRepository clienteRepository = mock(ClienteRepository.class);
+        UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+        ClienteService service = new ClienteService(clienteRepository, usuarioRepository);
+        Usuario autenticado = usuario(10L, Perfil.ADMIN);
+        Cliente cliente = new Cliente();
+        cliente.setId(UUID.randomUUID());
+        cliente.setVendedor(autenticado);
+        cliente.setEtapaFunil(EtapaFunil.NOVO_LEAD);
+        when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
+
+        assertThrows(ConflitoException.class,
+                () -> service.moverEtapaFunil(cliente.getId(), EtapaFunil.TEST_RIDE, autenticado));
+
+        verify(clienteRepository, never()).save(any());
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    void naoPermiteAlterarFechamentoOuPosVendaManualmente() {
+        ClienteRepository clienteRepository = mock(ClienteRepository.class);
+        UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+        ClienteService service = new ClienteService(clienteRepository, usuarioRepository);
+        Usuario autenticado = usuario(10L, Perfil.ADMIN);
+        Cliente cliente = new Cliente();
+        cliente.setId(UUID.randomUUID());
+        cliente.setVendedor(autenticado);
+        cliente.setEtapaFunil(EtapaFunil.PROPOSTA);
+        when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
+
+        assertThrows(ConflitoException.class,
+                () -> service.moverEtapaFunil(cliente.getId(), EtapaFunil.FECHAMENTO, autenticado));
+
+        verify(clienteRepository, never()).save(any());
+        verifyNoInteractions(usuarioRepository);
+    }
 
     @Test
     void funcionarioListaSomenteClientesDaPropriaCarteira() {
@@ -78,6 +117,7 @@ class ClienteServiceTest {
                 "81999990000",
                 "CLIENTE@EXEMPLO.COM",
                 null,
+                null,
                 "Recife",
                 "SITE",
                 null,
@@ -88,6 +128,39 @@ class ClienteServiceTest {
         assertEquals(EtapaFunil.NOVO_LEAD, response.etapaFunil());
         verify(usuarioRepository).findById(autenticado.getId());
         verify(usuarioRepository, never()).findById(999L);
+    }
+
+    @Test
+    void funcionarioPodeExcluirClienteDaPropriaCarteira() {
+        ClienteRepository clienteRepository = mock(ClienteRepository.class);
+        UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+        ClienteService service = new ClienteService(clienteRepository, usuarioRepository);
+        Usuario autenticado = usuario(10L, Perfil.FUNCIONARIO);
+        Cliente cliente = new Cliente();
+        cliente.setId(UUID.randomUUID());
+        cliente.setVendedor(autenticado);
+        when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
+
+        service.excluir(cliente.getId(), autenticado);
+
+        verify(clienteRepository).delete(cliente);
+    }
+
+    @Test
+    void funcionarioNaoPodeExcluirClienteDeOutraCarteira() {
+        ClienteRepository clienteRepository = mock(ClienteRepository.class);
+        UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+        ClienteService service = new ClienteService(clienteRepository, usuarioRepository);
+        Usuario autenticado = usuario(10L, Perfil.FUNCIONARIO);
+        Cliente cliente = new Cliente();
+        cliente.setId(UUID.randomUUID());
+        cliente.setVendedor(usuario(20L, Perfil.FUNCIONARIO));
+        when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
+
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> service.excluir(cliente.getId(), autenticado));
+
+        verify(clienteRepository, never()).delete(any());
     }
 
     private Usuario usuario(Long id, Perfil perfil) {

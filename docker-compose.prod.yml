@@ -38,6 +38,10 @@ services:
       CORS_ALLOWED_ORIGINS: https://crm.allmotorsbrasil.com.br
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      ADMIN_RESET: ${ADMIN_RESET:-false}
+      VENDEDOR_EMAIL: ${VENDEDOR_EMAIL:-}
+      VENDEDOR_INITIAL_PASSWORD: ${VENDEDOR_INITIAL_PASSWORD:-}
+      VENDEDOR_RESET: ${VENDEDOR_RESET:-false}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 15s

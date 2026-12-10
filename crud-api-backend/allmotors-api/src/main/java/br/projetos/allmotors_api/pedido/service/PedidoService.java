@@ -2,6 +2,7 @@ package br.projetos.allmotors_api.pedido.service;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
 import br.projetos.allmotors_api.common.exception.RegraNegocioException;
 import br.projetos.allmotors_api.pedido.model.Pedido;
 import br.projetos.allmotors_api.pedido.repository.PedidoRepository;
+import br.projetos.allmotors_api.pedido.dto.PedidoResposta;
 import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.proposta.model.PropostaStatus;
 import br.projetos.allmotors_api.proposta.repository.PropostaRepository;
@@ -28,6 +30,14 @@ public class PedidoService {
     private final PropostaRepository propostaRepository;
     private final CatalogoVeiculoRepository veiculoRepository;
     private final ClienteRepository clienteRepository;
+
+    @Transactional(readOnly = true)
+    public List<PedidoResposta> listar(Usuario autenticado) {
+        List<Pedido> pedidos = autenticado.getPerfil() == Perfil.ADMIN
+                ? pedidoRepository.findAllByOrderByDataFaturamentoDesc()
+                : pedidoRepository.findAllByVendedor_IdOrderByDataFaturamentoDesc(autenticado.getId());
+        return pedidos.stream().map(PedidoResposta::from).toList();
+    }
 
     @Transactional
     public Pedido fecharPedido(UUID propostaId, String formaPagamento, Usuario autenticado) {

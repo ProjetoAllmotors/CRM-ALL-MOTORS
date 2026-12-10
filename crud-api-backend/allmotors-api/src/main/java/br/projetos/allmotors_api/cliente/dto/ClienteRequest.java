@@ -10,6 +10,7 @@ public record ClienteRequest(
         @NotBlank @Size(max = 20) String telefone,
         @Email @Size(max = 150) String email,
         @Size(max = 20) String cpfCnpj,
+        @Size(max = 100) String bancoPreferencia,
         @Size(max = 100) String cidade,
         @NotBlank @Size(max = 50) String origemLead,
         EtapaFunil etapaFunil,

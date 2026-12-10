@@ -10,10 +10,13 @@ public record CatalogoVeiculoResposta(
         UUID id,
         String modelo,
         String categoria,
+        String motor,
+        String bateria,
         Integer autonomiaKm,
         Integer velocidadeMaxKmh,
         BigDecimal precoSugerido,
         Integer estoqueDisponivel,
+        String observacoes,
         Boolean ativo,
         LocalDateTime criadoEm) {
 
@@ -22,10 +25,13 @@ public record CatalogoVeiculoResposta(
                 veiculo.getId(),
                 veiculo.getModelo(),
                 veiculo.getCategoria(),
+                veiculo.getMotor(),
+                veiculo.getBateria(),
                 veiculo.getAutonomiaKm(),
                 veiculo.getVelocidadeMaxKmh(),
                 veiculo.getPrecoSugerido(),
                 veiculo.getEstoqueDisponivel(),
+                veiculo.getObservacoes(),
                 veiculo.getAtivo(),
                 veiculo.getCriadoEm());
     }

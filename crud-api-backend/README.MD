@@ -1,169 +1,330 @@
 # All Motors | Backend
 
-API da **All Motors**, desenvolvida em **Java 21 com Spring Boot 3**. Centraliza as regras de negócio do sistema de CRM: leads, funil de vendas, clientes, produtos, pedidos, test rides, assistência técnica, pós-venda, dashboard e relatórios.
+API do CRM All Motors, desenvolvida com Java 21 e Spring Boot 4.2. O backend centraliza autenticação, usuários, clientes e funil de vendas, catálogo de veículos, test rides, propostas, pedidos, follow-ups e indicadores do dashboard.
 
-## Tecnologias
+## Pré-requisitos
 
-**Núcleo**
-- Java 21
-- Spring Boot 3 (Web, Data JPA, Validation)
-- Hibernate (via Spring Data JPA)
-- PostgreSQL como banco de dados
-- Flyway para versionamento do schema
-- Maven como gerenciador de dependências e build (`./mvnw`)
-
-**Segurança**
-- Spring Security
-- Autenticação com JWT (biblioteca jjwt)
-- Controle de acesso por perfil: `ADMIN` e `FUNCIONARIO`
-- Senhas com BCrypt
-
-**Funcionalidades**
-- Spring Mail para envio de e-mail de recuperação de senha
-- Spring Scheduler para tarefas automáticas (expiração de reservas e propostas, alerta de lead parado)
-- OpenPDF para geração de propostas em PDF
-- Exportação de relatórios em CSV
-
-**Documentação e testes**
-- springdoc-openapi (Swagger UI em `/swagger-ui.html`)
-- JUnit 5 e Mockito para testes unitários
-- Testcontainers para testes de integração com PostgreSQL
-
-## Perfis de acesso
-
-| Perfil | Descrição |
+| Ferramenta | Versão recomendada |
 |---|---|
-| `ADMIN` | Acesso total: usuários, configurações, produtos, preços, aprovação de descontos e garantias vencidas, relatórios e metas |
-| `FUNCIONARIO` | Acesso operacional: leads, clientes, test rides, propostas, pedidos e ordens de serviço. Vê somente os registros sob sua responsabilidade |
+| Java JDK | 21 |
+| Docker Desktop | Versão recente |
+| Maven | Não é necessário instalar; use o Maven Wrapper |
+| Node.js | 22 LTS ou mais recente, apenas para o frontend |
 
-## Responsabilidades
+Antes de executar o backend, verifique o Java:
 
-- Autenticação e controle de acesso por perfil
-- CRUD de leads, clientes, produtos, pedidos, test rides e ordens de serviço
-- Regras do funil de vendas e das transições de status
-- Cálculo de métricas do dashboard e metas
-- Geração de lembretes de pós-venda e garantias
-- Documentação dos endpoints para consumo pelo frontend
-
-## Estrutura
-
-```
-backend/
-├── src/main/java/br/com/allmotors/
-│   ├── common/        # entidade base com auditoria, exceções, DTOs e utilitários
-│   ├── config/        # beans, CORS, Swagger e e-mail
-│   ├── security/      # filtro JWT e UserDetails
-│   ├── perfil/        # enum Perfil (ADMIN, FUNCIONARIO)
-│   ├── scheduler/     # tarefas agendadas
-│   ├── auth/          # login, JWT e recuperação de senha
-│   ├── usuario/       # cadastro de usuários
-│   ├── lead/          # leads e funil de vendas
-│   ├── cliente/       # clientes e interações
-│   ├── produto/       # bicicletas, patinetes e acessórios
-│   ├── pedido/        # propostas e pedidos
-│   ├── testride/      # agendamento de test rides
-│   ├── assistencia/   # ordens de serviço e garantias
-│   ├── posvenda/      # lembretes automáticos
-│   ├── dashboard/     # indicadores e metas
-│   ├── relatorio/     # exportação CSV e PDF
-│   ├── notificacao/   # e-mail e alertas
-│   └── configuracao/  # parâmetros configuráveis
-├── src/main/resources/
-│   ├── db/migration/  # scripts Flyway (V1__, V2__...)
-│   ├── templates/     # modelos de PDF e e-mail
-│   └── application.yml
-├── src/test/java/br/com/allmotors/
-│   ├── config/
-│   ├── security/
-│   ├── integracao/    # testes com PostgreSQL via Testcontainers
-│   └── <modulo>/      # controller e service
-└── pom.xml
+```powershell
+java -version
 ```
 
-Cada módulo de negócio segue o mesmo padrão interno: `controller` (endpoints), `service` (regras), `repository` (acesso ao banco), `model` (entidades e enums) e `dto` (objetos de entrada e saída da API).
+O Maven Wrapper deve usar o JDK 21. Se o PowerShell encontrar o Java 26, configure o `JAVA_HOME` para o JDK 21.
 
-## Configuração
+```powershell
+[Environment]::SetEnvironmentVariable(
+  "JAVA_HOME",
+  "C:\Program Files\Java\jdk-21.0.12",
+  "User"
+)
+```
 
-As variáveis de ambiente necessárias são:
+Feche e abra o terminal depois de alterar `JAVA_HOME`. Confirme:
 
-| Variável | Descrição |
+```powershell
+echo $env:JAVA_HOME
+Test-Path "$env:JAVA_HOME\bin\java.exe"
+```
+
+## Subir o ambiente local
+
+### 1. Banco de dados
+
+Na raiz do repositório, onde está o arquivo `docker-compose.yml`:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+O container `allmotors-db` deve aparecer como `running` ou `healthy`.
+
+| Configuração | Valor |
 |---|---|
-| `DB_URL` | URL de conexão com o PostgreSQL |
-| `DB_USER` | Usuário do banco |
-| `DB_PASS` | Senha do banco |
-| `JWT_SECRET` | Segredo aleatório de pelo menos 32 bytes para assinar tokens |
-| `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | Credenciais opcionais do primeiro administrador |
-| `CORS_ALLOWED_ORIGINS` | Origens web permitidas no perfil `prod` (separadas por vírgula) |
-| `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Servidor SMTP para recuperação de senha |
+| Banco | `allmotors_crm` |
+| Usuário | `allmotors_user` |
+| Senha | `allmotors_secret_2026` |
+| Porta | `5432` |
 
-Use `.env.example` como referência para configurar o ambiente e nunca versione credenciais reais.
-O perfil local `dev` é ativado por padrão. Para produção, defina `SPRING_PROFILES_ACTIVE=prod`
-e forneça `DB_URL`, `DB_USER`, `DB_PASS`, `JWT_SECRET` e `CORS_ALLOWED_ORIGINS`; esses valores
-não possuem fallback no perfil `prod`. A documentação Swagger fica desativada em produção.
-O backend aceita login em `POST /api/v1/auth/login`; os endpoints de usuários exigem JWT
-e perfil `ADMIN`. O token tem validade de duas horas em `dev` e uma hora em `prod`.
+### 2. Configurar o backend
 
-## Módulos comerciais
+Na pasta `crud-api-backend/allmotors-api`, copie o arquivo de exemplo:
 
-Os endpoints abaixo exigem JWT. O ADMIN vê a operação consolidada; funcionários veem
-apenas clientes, test rides, propostas, pedidos e follow-ups da própria carteira.
-A API obtém a identidade do usuário a partir do token.
-
-| Método | Endpoint | Uso |
-|---|---|---|
-| `GET`, `POST` | `/api/v1/clientes` | Listar a carteira ou criar um cliente/lead |
-| `PATCH` | `/api/v1/clientes/{id}/etapa?etapa=TEST_RIDE` | Mover o lead no funil |
-| `GET` | `/api/v1/catalogo` | Listar veículos ativos |
-| `POST` | `/api/v1/catalogo` | Cadastrar veículo (ADMIN) |
-| `GET`, `POST` | `/api/v1/test-rides` | Consultar agenda ou agendar test ride |
-| `GET`, `POST` | `/api/v1/propostas` | Consultar propostas ou gerar uma proposta |
-| `POST` | `/api/v1/pedidos/fechar?propostaId=...&formaPagamento=PIX` | Fechar proposta e baixar estoque |
-| `POST` | `/api/v1/pedidos/{id}/entrega` | Confirmar entrega |
-| `GET`, `POST` | `/api/v1/followups` | Listar ou criar acompanhamentos |
-| `PATCH` | `/api/v1/followups/{id}/concluir` | Concluir acompanhamento |
-| `GET` | `/api/v1/dashboard/resumo` | Consultar métricas conforme o perfil |
-
-O agendamento conflita com outro test ride AGENDADO do mesmo veículo dentro da janela
-de uma hora. Propostas calculam parcelas pela Tabela Price e avançam o cliente para
-`PROPOSTA`; os agendamentos avançam para `TEST_RIDE`.
-
-## Como executar
-
-1. Na raiz do projeto, suba o banco de dados com Docker Compose:
+Linux/macOS/Git Bash:
 
 ```bash
-docker compose up -d
+cp .env.example .env
 ```
 
-2. Configure as variáveis de ambiente, se necessário.
-3. Na pasta `crud-api-backend/allmotors-api/`, execute:
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Para o perfil `dev`, o banco e o segredo JWT já possuem valores padrão que correspondem ao Docker. O mínimo necessário no `.env` é a configuração do administrador:
+
+```dotenv
+ADMIN_EMAIL=admin@allmotors.local
+ADMIN_INITIAL_PASSWORD=troque-esta-senha
+ADMIN_RESET=false
+```
+
+Se estiver usando o `.env.example` sem alterá-lo, remova ou corrija estas linhas:
+
+```dotenv
+DB_URL=jdbc:postgresql://localhost:5432/allmotors_crm
+DB_USER=allmotors_user
+DB_PASS=allmotors_secret_2026
+JWT_SECRET=um-segredo-local-com-pelo-menos-32-caracteres
+```
+
+Para criar um vendedor de teste:
+
+```dotenv
+VENDEDOR_EMAIL=vendedor@allmotors.local
+VENDEDOR_INITIAL_PASSWORD=troque-esta-senha
+VENDEDOR_RESET=false
+```
+
+> Nunca envie o `.env` para o repositório. Ele já está incluído no `.gitignore`.
+
+### 3. Executar o backend
+
+Na pasta `crud-api-backend/allmotors-api`:
+
+Linux/macOS/Git Bash:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-A API ficará disponível em `http://localhost:8080`. A documentação Swagger fica desativada
-no perfil `prod` e, neste momento, não há dependência de documentação incluída no projeto.
+Windows PowerShell:
 
-## Deploy em container
-
-O [Dockerfile](./allmotors-api/Dockerfile) gera a aplicação com Java 21 e executa o JAR como usuário sem privilégios.
-Na raiz do repositório, copie [`.env.prod.example`](../.env.prod.example) para `.env`, preencha as credenciais
-e inicie os serviços com:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
-O PostgreSQL fica apenas na rede interna do Compose; Caddy publica as portas 80 e 443
-e provisiona HTTPS automaticamente para `api.crm.allmotorsbrasil.com.br`. A API publica
-somente o health check em `/actuator/health` sem autenticação; o restante exige JWT.
+Uma inicialização bem-sucedida cria ou atualiza as tabelas pelo Flyway e mostra as mensagens do administrador inicial e do Spring Boot.
+
+Verifique a API:
+
+```text
+http://localhost:8080/actuator/health
+```
+
+Resposta esperada:
+
+```json
+{"status":"UP"}
+```
+
+### 4. Executar o frontend
+
+Em outro terminal, na pasta `website-frontend`:
+
+```powershell
+npm install
+npm run dev
+```
+
+Abra `http://localhost:5173`. Se necessário, copie `.env.example` para `.env` no frontend e confira o endereço da API.
+
+### 5. Login
+
+Use o `ADMIN_EMAIL` e o `ADMIN_INITIAL_PASSWORD` configurados no `.env` do backend. Para redefinir a senha do administrador configurado, use `ADMIN_RESET=true` uma vez e volte a configuração para `false`.
+
+## Resumo dos comandos
+
+```powershell
+# Terminal 1: raiz do repositório
+docker compose up -d
+
+# Terminal 2: crud-api-backend/allmotors-api
+.\mvnw.cmd spring-boot:run
+
+# Terminal 3: website-frontend
+npm install
+npm run dev
+```
+
+Para parar:
+
+| Ação | Comando |
+|---|---|
+| Parar backend ou frontend | `Ctrl+C` no terminal correspondente |
+| Parar o banco e manter os dados | `docker compose stop` |
+| Iniciar o banco novamente | `docker compose start` |
+| Remover containers e manter os dados | `docker compose down` |
+| Apagar o banco inteiro | `docker compose down -v` |
+
+## Tecnologias
+
+- Java 21
+- Spring Boot 4.2
+- Spring Web MVC, Validation, Security e Actuator
+- Spring Data JPA e Hibernate
+- PostgreSQL 16
+- Flyway
+- JWT com jjwt 0.12.6
+- Senhas com BCrypt
+- JUnit 5 e Mockito
+
+## Perfis de acesso
+
+| Perfil | Descrição |
+|---|---|
+| `ADMIN` | Acesso administrativo e visão consolidada |
+| `FUNCIONARIO` | Acesso operacional à própria carteira e aos registros relacionados |
+
+## Endpoints principais
+
+Os endpoints abaixo exigem JWT, exceto login e health check.
+
+| Método | Endpoint | Uso |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Login |
+| `GET`, `POST` | `/api/v1/clientes` | Consultar ou criar clientes/leads |
+| `PATCH` | `/api/v1/clientes/{id}/etapa?etapa=TEST_RIDE` | Alterar etapa do funil |
+| `DELETE` | `/api/v1/clientes/{id}` | Excluir cliente |
+| `GET`, `POST` | `/api/v1/catalogo` | Consultar ou cadastrar veículos |
+| `PUT` | `/api/v1/catalogo/{id}` | Editar veículo |
+| `GET`, `POST` | `/api/v1/test-rides` | Consultar ou agendar test rides |
+| `GET`, `POST` | `/api/v1/propostas` | Consultar ou gerar propostas |
+| `GET` | `/api/v1/pedidos` | Consultar pedidos |
+| `POST` | `/api/v1/pedidos/fechar?propostaId=...&formaPagamento=PIX` | Fechar proposta e baixar estoque |
+| `POST` | `/api/v1/pedidos/{pedidoId}/entrega` | Confirmar entrega |
+| `GET`, `POST` | `/api/v1/followups` | Consultar ou criar follow-ups |
+| `PATCH` | `/api/v1/followups/{followupId}/concluir` | Concluir follow-up |
+| `GET` | `/api/v1/dashboard/resumo` | Consultar indicadores |
+| `GET` | `/api/v1/usuarios` | Gerenciar usuários; exclusivo para `ADMIN` |
+| `GET` | `/actuator/health` | Health check |
+
+Regras principais:
+
+- O agendamento de test ride entra em conflito com outro test ride `AGENDADO` do mesmo veículo dentro da mesma janela de uma hora.
+- A proposta utiliza cálculo de parcelas pela Tabela Price e avança o cliente para `PROPOSTA`.
+- Um test ride avança o cliente para `TEST_RIDE`.
+- O token JWT expira em duas horas no perfil `dev` e uma hora no perfil `prod`.
+
+## Variáveis de ambiente
+
+| Variável | Perfil `dev` | Descrição |
+|---|---|---|
+| `DB_URL` | Possui padrão | URL JDBC do PostgreSQL |
+| `DB_USER` | Possui padrão | Usuário do banco |
+| `DB_PASS` | Possui padrão | Senha do banco |
+| `JWT_SECRET` | Possui padrão apenas em desenvolvimento | Segredo usado para assinar tokens |
+| `ADMIN_EMAIL` | Opcional | E-mail do primeiro administrador |
+| `ADMIN_INITIAL_PASSWORD` | Opcional | Senha inicial do administrador |
+| `ADMIN_RESET` | Opcional | Redefine a senha configurada uma vez |
+| `VENDEDOR_EMAIL` | Opcional | E-mail do vendedor inicial |
+| `VENDEDOR_INITIAL_PASSWORD` | Opcional | Senha inicial do vendedor |
+| `VENDEDOR_RESET` | Opcional | Redefine a senha configurada uma vez |
+| `CORS_ALLOWED_ORIGINS` | Apenas necessário em `prod` | Origens separadas por vírgula |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Perfil ativo |
+
+Em `prod`, `DB_URL`, `DB_USER`, `DB_PASS`, `JWT_SECRET` e `CORS_ALLOWED_ORIGINS` não possuem fallback e são obrigatórios.
+
+## Estrutura
+
+```text
+crud-api-backend/allmotors-api/
+├── src/main/java/br/projetos/allmotors_api/
+│   ├── auth/
+│   ├── catalogo/
+│   ├── cliente/
+│   ├── common/
+│   ├── config/
+│   ├── dashboard/
+│   ├── followup/
+│   ├── pedido/
+│   ├── perfil/
+│   ├── proposta/
+│   ├── testride/
+│   └── usuario/
+├── src/main/resources/
+│   ├── db/migration/
+│   └── application*.properties
+├── src/test/java/
+├── Dockerfile
+└── pom.xml
+```
+
+Os módulos seguem o padrão controller, service, repository, model e DTO.
 
 ## Testes
+
+Na pasta `crud-api-backend/allmotors-api`:
+
+Linux/macOS/Git Bash:
 
 ```bash
 ./mvnw test
 ```
+
+Windows PowerShell:
+
+```powershell
+.\mvnw.cmd test
+```
+
+No frontend:
+
+```powershell
+npm run lint
+npm run build
+npm test
+```
+
+## Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| Docker não é reconhecido | Docker Desktop fechado ou terminal antigo | Abra o Docker Desktop, aguarde o motor iniciar e reabra o terminal |
+| `JAVA_HOME ... not defined correctly` | Variável ausente ou inválida | Configure o `JAVA_HOME` para a pasta raiz do JDK 21 |
+| `release version 21 not supported` | Maven usando outro JDK | Aponte o `JAVA_HOME` para o JDK 21 |
+| Falha de autenticação no PostgreSQL | Senha ou usuário incorreto no `.env` | Use `DB_PASS=allmotors_secret_2026` ou recrie o volume |
+| `Connection refused` | Banco parado | Execute `docker compose up -d` |
+| Porta 5432 em uso | Outro PostgreSQL na mesma porta | Pare o outro serviço ou altere a porta no Compose |
+| Porta 8080 em uso | Outra instância da API aberta | Feche o outro processo |
+| Login retorna 401 | Credenciais diferentes das do `.env` | Confira o administrador ou habilite `ADMIN_RESET=true` uma vez |
+| Login retorna 429 | Limite de tentativas excedido | Aguarde ou reinicie a API |
+| Erro de CORS | Origem diferente de `http://localhost:5173` | Use esse endereço no frontend |
+| Arquivo em uso no Windows | Projeto dentro do OneDrive | Quando possível, mova o projeto para `C:\projetos` |
+
+## Deploy em container
+
+Na raiz do repositório:
+
+1. Copie `.env.prod.example` para `.env`.
+2. Defina banco, JWT, administrador e CORS com valores próprios.
+3. Inicie os serviços:
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+O PostgreSQL permanece na rede interna do Compose. O Caddy publica as portas 80 e 443 e encaminha o domínio configurado para o backend. Somente `/actuator/health` fica público; os demais endpoints exigem JWT.
+
+Depois do primeiro acesso em produção, remova `ADMIN_INITIAL_PASSWORD` do `.env` do servidor e troque a senha do administrador pelo sistema.
+
+## Funcionalidades ainda não implementadas
+
+- Recuperação de senha por e-mail
+- Tarefas agendadas
+- Geração de propostas em PDF
+- Exportação de relatórios em CSV
+- Testes de integração com Testcontainers
+- Módulos de assistência técnica, pós-venda e relatórios
 
 ## Status
 

@@ -34,6 +34,12 @@ public class CatalogoVeiculo {
     @Column(nullable = false, length = 50)
     private String categoria;
 
+    @Column(length = 100)
+    private String motor;
+
+    @Column(length = 150)
+    private String bateria;
+
     @Column(name = "autonomia_km", nullable = false)
     private Integer autonomiaKm;
 
@@ -45,6 +51,9 @@ public class CatalogoVeiculo {
 
     @Column(name = "estoque_disponivel", nullable = false)
     private Integer estoqueDisponivel = 0;
+
+    @Column(columnDefinition = "TEXT")
+    private String observacoes;
 
     @Column(nullable = false)
     private Boolean ativo = true;

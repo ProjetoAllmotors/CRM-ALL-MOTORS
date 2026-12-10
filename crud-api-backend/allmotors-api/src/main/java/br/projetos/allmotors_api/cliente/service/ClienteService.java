@@ -45,6 +45,7 @@ public class ClienteService {
         cliente.setTelefone(request.telefone().trim());
         cliente.setEmail(request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT));
         cliente.setCpfCnpj(cpfCnpj);
+        cliente.setBancoPreferencia(normalizarOpcional(request.bancoPreferencia()));
         cliente.setCidade(normalizarOpcional(request.cidade()));
         cliente.setOrigemLead(request.origemLead().trim());
         cliente.setEtapaFunil(request.etapaFunil() == null ? EtapaFunil.NOVO_LEAD : request.etapaFunil());
@@ -71,8 +72,36 @@ public class ClienteService {
                         || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
             throw new RecursoNaoEncontradoException("Cliente não encontrado.");
         }
+        validarTransicaoFunil(cliente.getEtapaFunil(), novaEtapa);
         cliente.setEtapaFunil(novaEtapa);
         return ClienteResposta.from(clienteRepository.save(cliente));
+    }
+
+    private void validarTransicaoFunil(EtapaFunil etapaAtual, EtapaFunil novaEtapa) {
+        if (novaEtapa == EtapaFunil.FECHAMENTO || novaEtapa == EtapaFunil.POS_VENDA) {
+            throw new ConflitoException("Fechamento e pós-venda são atualizados pelas ações comerciais correspondentes.");
+        }
+        if (novaEtapa == etapaAtual) {
+            return;
+        }
+        EtapaFunil[] etapas = EtapaFunil.values();
+        int indiceAtual = java.util.Arrays.asList(etapas).indexOf(etapaAtual);
+        int indiceNovo = java.util.Arrays.asList(etapas).indexOf(novaEtapa);
+        if (Math.abs(indiceNovo - indiceAtual) != 1) {
+            throw new ConflitoException("A etapa só pode avançar ou voltar uma posição por vez.");
+        }
+    }
+
+    @Transactional
+    public void excluir(UUID id, Usuario autenticado) {
+        Cliente cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado."));
+        if (autenticado.getPerfil() != Perfil.ADMIN
+                && (cliente.getVendedor() == null
+                        || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
+            throw new RecursoNaoEncontradoException("Cliente não encontrado.");
+        }
+        clienteRepository.delete(cliente);
     }
 
     private String normalizarDocumento(String documento) {

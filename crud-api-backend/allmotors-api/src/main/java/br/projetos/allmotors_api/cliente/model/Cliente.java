@@ -45,6 +45,9 @@ public class Cliente {
     @Column(name = "cpf_cnpj", unique = true, length = 20)
     private String cpfCnpj;
 
+    @Column(name = "banco_preferencia", length = 100)
+    private String bancoPreferencia;
+
     @Column(length = 100)
     private String cidade;
 

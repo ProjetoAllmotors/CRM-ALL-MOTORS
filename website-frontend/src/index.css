@@ -6,7 +6,7 @@
 
 @layer components {
   .field-control {
-    @apply h-10 w-full rounded-md border border-[#26354D] bg-[#1E2A3D] px-3 text-xs text-slate-100 transition-colors focus:border-brand-500;
+    @apply h-10 w-full rounded-md border border-[#26354D] bg-raised px-3 text-xs text-slate-100 placeholder:text-slate-500 transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500;
   }
 }
 
@@ -28,6 +28,12 @@
   box-sizing: border-box;
 }
 
+.app-shell[data-theme='dark'] input,
+.app-shell[data-theme='dark'] select,
+.app-shell[data-theme='dark'] textarea {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -42,6 +48,69 @@ body {
   --app-raised: #e2e8f0;
   --app-border: #cbd5e1;
   color: #0f172a;
+}
+
+.app-shell[data-theme='light'] input,
+.app-shell[data-theme='light'] select,
+.app-shell[data-theme='light'] textarea {
+  color-scheme: light;
+  color: #0f172a !important;
+}
+
+.app-shell[data-theme='light'] input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.app-shell[data-theme='light'] select,
+.app-shell[data-theme='light'] textarea {
+  border-color: #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+.app-shell[data-theme='light'] input::placeholder,
+.app-shell[data-theme='light'] textarea::placeholder {
+  color: #94a3b8;
+}
+
+.app-shell[data-theme='light'] select option {
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+.app-shell[data-theme='light'] .field-control {
+  border-color: #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.app-shell[data-theme='light'] .bg-raised {
+  background-color: #f8fafc;
+}
+
+.app-shell[data-theme='light'] .border-\[\#26354D\],
+.app-shell[data-theme='light'] .border-\[\#24395A\],
+.app-shell[data-theme='light'] .border-\[\#344258\] {
+  border-color: #cbd5e1;
+}
+
+.app-shell[data-theme='light'] .bg-\[\#2D2616\] {
+  border-color: #fde68a;
+  background-color: #fffbeb;
+}
+
+.app-shell[data-theme='light'] .bg-\[\#11284A\] {
+  border-color: #bfdbfe;
+  background-color: #eff6ff;
+}
+
+.app-shell[data-theme='light'] .bg-\[\#0D322C\] {
+  background-color: #ecfdf5;
+}
+
+.app-shell[data-theme='light'] .text-amber-100\/70,
+.app-shell[data-theme='light'] .text-emerald-100 {
+  color: #92400e;
+}
+
+.app-shell[data-theme='light'] .text-emerald-300 {
+  color: #047857;
 }
 
 .app-shell[data-theme='light'] .text-slate-50 { color: #0f172a; }

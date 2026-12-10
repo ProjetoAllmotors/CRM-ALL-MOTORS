@@ -115,18 +115,18 @@ export function TestRideDialog({ onClose, onSuccess, initialVehicleId }: TestRid
           <p className="text-[10px] text-amber-300">Não há veículos ativos no catálogo.</p>
         )}
 
-        <div className="rounded-lg border border-warning/30 bg-[#2D2616] p-3">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-warning/30 dark:bg-[#2D2616]">
           <div className="flex items-center gap-2 text-warning">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <p className="text-[10px] font-semibold">CNH A ou ACC obrigatória para ciclomotor</p>
           </div>
-          <p className="mt-2 text-[9px] leading-relaxed text-amber-100/70">Não libere a saída antes de conferir os documentos e o termo de responsabilidade.</p>
-          <label className="mt-3 flex items-start gap-2 text-[9px] text-slate-200">
+          <p className="mt-2 text-[9px] leading-relaxed text-amber-800 dark:text-amber-100/70">Não libere a saída antes de conferir os documentos e o termo de responsabilidade.</p>
+          <label className="mt-3 flex items-start gap-2 text-[9px] text-slate-700 dark:text-slate-200">
             <input type="checkbox" {...register('licenseReviewed')} className="mt-0.5 accent-brand-500" />
             CNH A ou ACC conferida para esta categoria
           </label>
           {errors.licenseReviewed && <p className="mt-1 text-[9px] text-amber-300">{errors.licenseReviewed.message}</p>}
-          <label className="mt-2 flex items-start gap-2 text-[9px] text-slate-200">
+          <label className="mt-2 flex items-start gap-2 text-[9px] text-slate-700 dark:text-slate-200">
             <input type="checkbox" {...register('termsAccepted')} className="mt-0.5 accent-brand-500" />
             Termo de responsabilidade revisado e aceito
           </label>
@@ -134,7 +134,7 @@ export function TestRideDialog({ onClose, onSuccess, initialVehicleId }: TestRid
         </div>
         {errors.root?.serverError && <p role="alert" className="text-[10px] text-rose-300">{errors.root.serverError.message}</p>}
         <div className="flex gap-3 pt-1">
-          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Cancelar</button>
+          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-200 bg-slate-100 text-xs text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
           <button type="submit" disabled={isSubmitting || clients.length === 0 || vehicles.length === 0} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
             {isSubmitting ? 'Agendando...' : 'Confirmar agendamento'}
           </button>
@@ -147,7 +147,7 @@ export function TestRideDialog({ onClose, onSuccess, initialVehicleId }: TestRid
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[10px] font-medium text-slate-200">{label}</span>
+      <span className="mb-1.5 block text-[10px] font-medium text-slate-700 dark:text-slate-200">{label}</span>
       {children}
       {error && <span className="mt-1 block text-[9px] text-rose-300">{error}</span>}
     </label>

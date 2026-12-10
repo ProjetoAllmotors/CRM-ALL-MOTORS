@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Search, Trash2 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
@@ -10,12 +11,19 @@ const stages: Record<EtapaFunil, string> = {
   QUALIFICACAO: 'Qualificação',
   TEST_RIDE: 'Test ride',
   PROPOSTA: 'Proposta',
-  FECHAMENTO: 'Fechamento',
+  FECHAMENTO: 'Pedido fechado',
   POS_VENDA: 'Pós-venda',
 }
 
+function formatCpf(value: string | null | undefined) {
+  const digits = (value ?? '').replace(/\D/g, '').slice(0, 11)
+  if (digits.length !== 11) return value || '—'
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`
+}
+
 export function ClientsPage() {
-  const [search, setSearch] = useState('')
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(() => searchParams.get('busca') ?? '')
   const [pendingDelete, setPendingDelete] = useState<import('../services/crmService').ClienteDTO | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -52,8 +60,8 @@ export function ClientsPage() {
     <div className="mx-auto max-w-[1152px]">
       <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
         <div>
-          <h1 className="font-heading text-[28px] font-semibold tracking-tight">Clientes</h1>
-          <p className="mt-1 text-sm text-slate-400">Clientes e leads cadastrados na API All Motors.</p>
+          <h1 className="font-heading text-[28px] font-semibold tracking-tight">Leads e clientes</h1>
+          <p className="mt-1 text-sm text-slate-400">Leads e clientes cadastrados na API All Motors.</p>
         </div>
         <QuickActionButtons />
       </header>
@@ -80,7 +88,7 @@ export function ClientsPage() {
             <table className="w-full min-w-[760px] text-left">
               <thead className="border-b border-border bg-raised text-[9px] uppercase tracking-wide text-slate-400">
                 <tr>
-                  {['Nome', 'Telefone', 'E-mail', 'Cidade', 'Origem', 'Etapa', 'Ações'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
+                  {['Nome', 'Telefone', 'E-mail', 'CPF/CNPJ', 'Banco', 'Cidade', 'Origem', 'Etapa', 'Ações'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -89,6 +97,8 @@ export function ClientsPage() {
                     <td className="px-4 py-4 font-semibold">{client.nome}</td>
                     <td className="px-4 py-4">{client.telefone}</td>
                     <td className="px-4 py-4 text-slate-300">{client.email || '—'}</td>
+                    <td className="px-4 py-4 text-slate-300">{formatCpf(client.cpfCnpj)}</td>
+                    <td className="px-4 py-4 text-slate-300">{client.bancoPreferencia || '—'}</td>
                     <td className="px-4 py-4 text-slate-300">{client.cidade || '—'}</td>
                     <td className="px-4 py-4 text-slate-400">{client.origemLead}</td>
                     <td className="px-4 py-4"><span className="rounded-md bg-[#172B49] px-2 py-1 text-[10px] text-[#CFE1FF]">{stages[client.etapaFunil]}</span></td>

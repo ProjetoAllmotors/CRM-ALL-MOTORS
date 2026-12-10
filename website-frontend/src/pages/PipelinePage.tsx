@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutGrid, List, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useUserRole } from '../auth/userRoleStore'
+import { useNavigate } from 'react-router-dom'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { useQuickActions } from '../components/features/useQuickActions'
 import { ApiError } from '../services/api'
@@ -12,15 +12,15 @@ const stages: { id: EtapaFunil; title: string; color: string }[] = [
   { id: 'QUALIFICACAO', title: 'Qualificação', color: 'border-t-warning' },
   { id: 'TEST_RIDE', title: 'Test ride', color: 'border-t-[#B38BFF]' },
   { id: 'PROPOSTA', title: 'Proposta', color: 'border-t-[#35C7E8]' },
-  { id: 'FECHAMENTO', title: 'Fechamento', color: 'border-t-success' },
+  { id: 'FECHAMENTO', title: 'Pedido fechado', color: 'border-t-success' },
   { id: 'POS_VENDA', title: 'Pós-venda', color: 'border-t-success' },
 ]
 
 const stageTitles = Object.fromEntries(stages.map(({ id, title }) => [id, title])) as Record<EtapaFunil, string>
 export function PipelinePage() {
   const { openLead } = useQuickActions()
-  const { role } = useUserRole()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [view, setView] = useState<'kanban' | 'list'>('kanban')
   const clientsQuery = useQuery({ queryKey: crmQueryKeys.clientes, queryFn: crmService.listarClientes })
   const clients = clientsQuery.data ?? []
@@ -63,7 +63,6 @@ export function PipelinePage() {
       <div className="mb-3 mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
         <span className="text-xs font-semibold">{clients.length} oportunidades</span>
         <div className="ml-auto flex items-center gap-2">
-          <span className="rounded-md bg-[#172B49] px-3 py-1.5 text-[10px] text-slate-300">{role === 'admin' ? 'Todos os clientes' : 'Minha carteira'}</span>
           <div className="ml-1 flex rounded-lg bg-elevated p-1" role="group" aria-label="Visualização do pipeline">
             <button type="button" aria-label="Exibir como kanban" aria-pressed={view === 'kanban'} onClick={() => setView('kanban')} className={`flex h-7 w-8 items-center justify-center rounded-md ${view === 'kanban' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400 hover:text-white'}`}>
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -80,7 +79,7 @@ export function PipelinePage() {
       ) : clients.length === 0 ? (
         <div className="rounded-lg bg-elevated p-8 text-center">
           <p className="text-sm text-slate-300">Ainda não há clientes no pipeline.</p>
-          <button type="button" onClick={openLead} className="mt-4 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold hover:bg-brand-700">Cadastrar lead</button>
+          <button type="button" onClick={() => openLead('NOVO_LEAD')} className="mt-4 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold hover:bg-brand-700">Cadastrar lead</button>
         </div>
       ) : view === 'kanban' ? (
         <div className="overflow-x-auto pb-2">
@@ -95,10 +94,16 @@ export function PipelinePage() {
                   </header>
                   <div className="space-y-3">
                     {stageClients.map((client) => (
-                      <ClientCard key={client.id} client={client} mutationPending={stageMutation.isPending} onStageChange={(etapa) => stageMutation.mutate({ id: client.id, etapa })} />
+                      <ClientCard
+                        key={client.id}
+                        client={client}
+                        mutationPending={stageMutation.isPending}
+                        onOpen={() => navigate(`/clientes?busca=${encodeURIComponent(client.nome)}`)}
+                        onStageChange={(etapa) => stageMutation.mutate({ id: client.id, etapa })}
+                      />
                     ))}
                   </div>
-                  <button type="button" onClick={openLead} className="mt-auto flex items-center gap-1 px-1 py-3 text-[10px] text-slate-400 hover:text-brand-500">
+                  <button type="button" onClick={() => openLead(stage.id)} className="mt-auto flex items-center gap-1 px-1 py-3 text-[10px] text-slate-400 hover:text-brand-500">
                     <Plus className="h-3 w-3" />Adicionar lead
                   </button>
                 </section>
@@ -118,7 +123,11 @@ export function PipelinePage() {
               <tbody className="divide-y divide-border">
                 {clients.map((client) => (
                   <tr key={client.id} className="text-[11px] transition-colors hover:bg-raised">
-                    <td className="px-5 py-4 font-semibold">{client.nome}</td>
+                    <td className="px-5 py-4">
+                      <button type="button" onClick={() => navigate(`/clientes?busca=${encodeURIComponent(client.nome)}`)} className="font-semibold text-slate-100 hover:text-brand-500">
+                        {client.nome}
+                      </button>
+                    </td>
                     <td className="px-5 py-4 text-slate-300">{client.cidade || '—'}</td>
                     <td className="px-5 py-4 text-slate-300">{client.telefone}</td>
                     <td className="px-5 py-4 text-slate-400">{client.origemLead}</td>
@@ -138,10 +147,10 @@ export function PipelinePage() {
   )
 }
 
-function ClientCard({ client, mutationPending, onStageChange }: { client: ClienteDTO; mutationPending: boolean; onStageChange(etapa: EtapaFunil): void }) {
+function ClientCard({ client, mutationPending, onOpen, onStageChange }: { client: ClienteDTO; mutationPending: boolean; onOpen(): void; onStageChange(etapa: EtapaFunil): void }) {
   return (
     <article className="rounded-lg border border-[#344258] bg-raised p-3">
-      <h3 className="text-[11px] font-medium">{client.nome}</h3>
+      <button type="button" onClick={onOpen} className="text-left text-[11px] font-medium hover:text-brand-500">{client.nome}</button>
       <p className="mt-2 text-[10px] text-slate-400">{client.cidade || client.telefone}</p>
       <p className="mt-3 truncate text-[9px] text-slate-400">{client.origemLead}</p>
       <StageSelect value={client.etapaFunil} disabled={mutationPending} onChange={onStageChange} />
@@ -150,9 +159,15 @@ function ClientCard({ client, mutationPending, onStageChange }: { client: Client
 }
 
 function StageSelect({ value, disabled, onChange }: { value: EtapaFunil; disabled: boolean; onChange(etapa: EtapaFunil): void }) {
+  const currentIndex = stages.findIndex((stage) => stage.id === value)
+  const availableStages = stages.filter((_stage, index) => {
+    if (value === 'FECHAMENTO' || value === 'POS_VENDA') return index === currentIndex
+    return index >= currentIndex - 1 && index <= currentIndex + 1
+  })
+
   return (
     <select aria-label="Etapa do funil" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value as EtapaFunil)} className="mt-2 w-full rounded-md border border-[#344258] bg-[#142E4A] px-2 py-1.5 text-[9px] text-[#CFE1FF] disabled:opacity-60">
-      {stages.map((stage) => <option key={stage.id} value={stage.id}>{stageTitles[stage.id]}</option>)}
+      {availableStages.map((stage) => <option key={stage.id} value={stage.id}>{stageTitles[stage.id]}</option>)}
     </select>
   )
 }

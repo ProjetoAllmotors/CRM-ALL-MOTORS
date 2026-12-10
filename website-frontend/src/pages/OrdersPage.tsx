@@ -6,6 +6,12 @@ import { crmQueryKeys, crmService, type PedidoDTO } from '../services/crmService
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
+function formatCpf(value: string | null | undefined) {
+  const digits = (value ?? '').replace(/\D/g, '').slice(0, 11)
+  if (digits.length !== 11) return value || 'Não informado'
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`
+}
+
 export function OrdersPage() {
   const [creating, setCreating] = useState(false)
   const [propostaId, setPropostaId] = useState('')
@@ -17,6 +23,7 @@ export function OrdersPage() {
   const propostasQuery = useQuery({ queryKey: crmQueryKeys.propostas, queryFn: crmService.listarPropostas })
   const pedidos = pedidosQuery.data ?? []
   const propostasDisponiveis = (propostasQuery.data ?? []).filter((proposta) => proposta.status !== 'CONVERTIDA')
+  const propostaSelecionada = propostasDisponiveis.find((proposta) => proposta.id === propostaId)
 
   async function registrarVenda(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -103,6 +110,21 @@ export function OrdersPage() {
                 {['PIX', 'CARTAO', 'FINANCIAMENTO', 'DINHEIRO'].map((forma) => <option key={forma} value={forma}>{forma}</option>)}
               </select>
             </label>
+            {formaPagamento === 'FINANCIAMENTO' && propostaSelecionada && (
+              <section className="mt-4 rounded-lg border border-[#26354D] bg-raised p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dados para consulta financeira</p>
+                <dl className="mt-2 grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <dt className="text-[9px] text-slate-400">CPF/CNPJ</dt>
+                    <dd className="mt-1 font-semibold text-slate-100">{formatCpf(propostaSelecionada.clienteCpfCnpj)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] text-slate-400">Banco</dt>
+                    <dd className="mt-1 font-semibold text-slate-100">{propostaSelecionada.clienteBancoPreferencia || 'Não informado'}</dd>
+                  </div>
+                </dl>
+              </section>
+            )}
             {propostasDisponiveis.length === 0 && <p className="mt-3 text-[10px] text-amber-300">Não há propostas disponíveis para fechamento.</p>}
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setCreating(false)} className="h-9 rounded-md px-3 text-xs text-slate-300 hover:bg-raised">Cancelar</button>

@@ -11,9 +11,10 @@ export function AppLayout() {
   const [sidebarVisible, setSidebarVisible] = useState(() => (
     window.localStorage.getItem('crm-sidebar-visible') !== 'false'
   ))
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => (
-    window.localStorage.getItem('crm-theme') === 'light' ? 'light' : 'dark'
-  ))
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (window.localStorage.getItem('crm-theme-explicit') !== 'true') return 'light'
+    return window.localStorage.getItem('crm-theme') === 'dark' ? 'dark' : 'light'
+  })
   const [selectedDate, setSelectedDate] = useState(() => (
     window.localStorage.getItem('crm-selected-date') || localDateToday()
   ))
@@ -23,6 +24,7 @@ export function AppLayout() {
 
   function toggleTheme() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark'
+    window.localStorage.setItem('crm-theme-explicit', 'true')
     window.localStorage.setItem('crm-theme', nextTheme)
     setTheme(nextTheme)
   }
@@ -162,13 +164,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     '/dashboard',
     '/pipeline',
     '/test-rides',
+    '/propostas',
+    '/pedidos',
+    '/pos-venda',
     '/catalogo',
     '/omnichannel',
     '/clientes',
     '/automacoes',
-    '/pedidos',
-    '/pos-venda',
-    '/encerramentos',
   ]
   const adminRoutes = ['/usuarios', '/regras-acompanhamento']
   const settingsItem = navigationItems.find((item) => item.to === '/configuracoes')

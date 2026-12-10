@@ -117,7 +117,7 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
             </div>
           </Field>
           <Field label="Condição estimativa">
-            <div className="flex h-10 items-center rounded-md border border-[#26354D] bg-raised px-3 text-[10px] text-slate-300">Sem juros · estimativa</div>
+            <div className="flex h-10 items-center rounded-md border border-slate-300 bg-slate-50 px-3 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Sem juros · estimativa</div>
           </Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -141,10 +141,10 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
           </Field>
         </div>
 
-        <div className="rounded-lg border border-[#24395A] bg-[#11284A] p-4">
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-[#24395A] dark:bg-[#11284A]">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[8px] uppercase tracking-wide text-[#8AB9FF]">Parcela estimada</p>
+              <p className="text-[8px] uppercase tracking-wide text-blue-700 dark:text-[#8AB9FF]">Parcela estimada</p>
               <p className="mt-1 font-heading text-2xl font-semibold">{currency.format(estimate.installment)}</p>
             </div>
             <div className="text-right">
@@ -164,9 +164,9 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
             <span className="text-slate-400">Energia estimada</span><span className="text-slate-300">{currency.format(estimate.electricity)} / mês</span>
           </div>
         </div>
-        <div className="flex items-center justify-between rounded-md bg-[#0D322C] px-3 py-3">
-          <span className="text-[9px] text-emerald-100">Economia estimada</span>
-          <span className="text-xs font-semibold text-emerald-300">{currency.format(estimate.savings)} / mês</span>
+        <div className="flex items-center justify-between rounded-md bg-emerald-50 px-3 py-3 dark:bg-[#0D322C]">
+          <span className="text-[9px] text-emerald-800 dark:text-emerald-100">Economia estimada</span>
+          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{currency.format(estimate.savings)} / mês</span>
         </div>
         {queryError && <p role="alert" className="text-[10px] text-rose-300">Não foi possível carregar clientes ou veículos.</p>}
         {clientsQuery.isSuccess && clients.length === 0 && <p className="text-[10px] text-amber-300">Cadastre um cliente antes de gerar uma proposta.</p>}
@@ -175,7 +175,7 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
         {successMessage && <p role="status" className="text-[10px] text-emerald-300">{successMessage}</p>}
         <p className="text-[8px] leading-relaxed text-slate-500">Estimativa demonstrativa de consumo; o resultado real varia conforme percurso, tarifa, combustível e condições de uso.</p>
         <div className="flex gap-3">
-          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Fechar</button>
+          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-200 bg-slate-100 text-xs text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Fechar</button>
           <button type="submit" disabled={saving || clients.length === 0 || products.length === 0} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
             {saving ? 'Salvando...' : successMessage ? 'Salvar outra proposta' : 'Salvar proposta'}
           </button>
@@ -186,5 +186,5 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1.5 block text-[10px] font-medium text-slate-200">{label}</span>{children}</label>
+  return <label className="block"><span className="mb-1.5 block text-[10px] font-medium text-slate-700 dark:text-slate-200">{label}</span>{children}</label>
 }

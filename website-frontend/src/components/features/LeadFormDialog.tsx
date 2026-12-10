@@ -6,12 +6,17 @@ import { z } from 'zod'
 import { ModalShell } from './ModalShell'
 import type { LeadDetails } from './QuickActionDialog'
 import { ApiError } from '../../services/api'
-import { crmQueryKeys, crmService } from '../../services/crmService'
+import { crmQueryKeys, crmService, type EtapaFunil } from '../../services/crmService'
 
 const leadSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome do lead'),
   phone: z.string().trim().min(8, 'Informe um telefone válido').max(20, 'Telefone muito longo'),
   email: z.union([z.literal(''), z.string().email('Informe um e-mail válido')]),
+  cpfCnpj: z.string().trim().optional().refine(
+    (value) => !value || value.replace(/\D/g, '').length === 11,
+    'Informe um CPF com 11 dígitos',
+  ),
+  bancoPreferencia: z.string().trim().optional(),
   city: z.string().trim().min(2, 'Informe a cidade e o estado'),
 })
 
@@ -25,16 +30,25 @@ function formatPhone(value: string) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
 }
 
+function formatCpf(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+  return digits
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+}
+
 interface LeadFormDialogProps {
+  initialStage?: EtapaFunil
   onClose(): void
   onSuccess(details: LeadDetails): void
 }
 
-export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
+export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess }: LeadFormDialogProps) {
   const queryClient = useQueryClient()
   const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
-    defaultValues: { name: '', phone: '', email: '', city: '' },
+    defaultValues: { name: '', phone: '', email: '', cpfCnpj: '', bancoPreferencia: '', city: '' },
   })
 
   async function submit(values: LeadFormValues) {
@@ -43,8 +57,11 @@ export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
         nome: values.name,
         telefone: values.phone,
         email: values.email || undefined,
+        cpfCnpj: values.cpfCnpj?.replace(/\D/g, '') || undefined,
+        bancoPreferencia: values.bancoPreferencia || undefined,
         cidade: values.city,
         origemLead: 'SITE',
+        etapaFunil: initialStage,
       })
       await queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes })
       await queryClient.invalidateQueries({ queryKey: crmQueryKeys.dashboard })
@@ -81,12 +98,25 @@ export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
         <Field label="E-mail (opcional)" error={errors.email?.message}>
           <input {...register('email')} type="email" autoComplete="email" placeholder="cliente@exemplo.com" className="field-control" />
         </Field>
+        <Field label="CPF (opcional)" error={errors.cpfCnpj?.message}>
+          <input
+            {...register('cpfCnpj')}
+            inputMode="numeric"
+            placeholder="000.000.000-00"
+            maxLength={14}
+            onChange={(event) => setValue('cpfCnpj', formatCpf(event.target.value), { shouldValidate: true })}
+            className="field-control"
+          />
+        </Field>
+        <Field label="Banco preferencial (opcional)" error={errors.bancoPreferencia?.message}>
+          <input {...register('bancoPreferencia')} placeholder="Ex.: Banco do Brasil" className="field-control" />
+        </Field>
         <Field label="Cidade e UF" error={errors.city?.message}>
           <input {...register('city')} placeholder="Ex.: Recife, PE" className="field-control" />
         </Field>
         {errors.root?.serverError && <p role="alert" className="text-[10px] text-rose-300">{errors.root.serverError.message}</p>}
         <div className="flex gap-3 pt-1">
-          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Cancelar</button>
+          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-200 bg-slate-100 text-xs text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
           <button type="submit" disabled={isSubmitting} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
             {isSubmitting ? 'Salvando...' : 'Criar Lead'}
           </button>
@@ -99,7 +129,7 @@ export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[10px] font-medium text-slate-200">{label}</span>
+      <span className="mb-1.5 block text-[10px] font-medium text-slate-700 dark:text-slate-200">{label}</span>
       {children}
       {error && <span className="mt-1 block text-[9px] text-rose-300">{error}</span>}
     </label>

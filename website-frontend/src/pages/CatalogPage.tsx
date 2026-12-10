@@ -132,7 +132,7 @@ export function CatalogPage() {
           size="large"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[#12305B] px-3 py-1 text-[9px] font-semibold text-[#8AB9FF]">{selectedModel.categoria}</span>
+            <span className="rounded-full bg-blue-100 px-3 py-1 text-[9px] font-semibold text-blue-700 dark:bg-[#12305B] dark:text-[#8AB9FF]">{selectedModel.categoria}</span>
             <span className={`rounded-full px-3 py-1 text-[9px] font-semibold ${selectedModel.estoqueDisponivel > 0 ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'}`}>
               {selectedModel.estoqueDisponivel > 0 ? `${selectedModel.estoqueDisponivel} em estoque` : 'Sem estoque'}
             </span>
@@ -146,9 +146,9 @@ export function CatalogPage() {
               ['Bateria', selectedModel.bateria || 'Não informada'],
               ['Preço sugerido', currency.format(selectedModel.precoSugerido)],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-border bg-[#11203A] p-4">
-                <p className="text-[9px] uppercase tracking-wide text-slate-400">{label}</p>
-                <p className="mt-2 text-sm font-semibold text-slate-100">{value}</p>
+              <div key={label} className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-border dark:bg-[#11203A]">
+                <p className="text-[9px] uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+                <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">{value}</p>
               </div>
             ))}
           </div>

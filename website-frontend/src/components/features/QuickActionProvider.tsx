@@ -20,7 +20,7 @@ export function QuickActionProvider({ children }: { children: ReactNode }) {
       setRegion(selectedRegion)
       setDialog(null)
     },
-    openLead: () => setDialog({ type: 'lead' }),
+    openLead: (etapaFunil) => setDialog({ type: 'lead', etapaFunil }),
     openTestRide: () => setDialog({ type: 'testRide' }),
     openSimulator: () => setDialog({ type: 'simulator' }),
   }

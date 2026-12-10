@@ -8,6 +8,7 @@ import { GlobalSearchDialog } from './GlobalSearchDialog'
 import { TriageDialog } from './TriageDialog'
 import { ServiceChecklistDialog } from './ServiceChecklistDialog'
 import { QuickReplyDialog } from './QuickReplyDialog'
+import type { EtapaFunil } from '../../services/crmService'
 
 export interface LeadDetails {
   name: string
@@ -24,7 +25,7 @@ export interface RideDetails {
 
 export type DialogState =
   | null
-  | { type: 'lead' }
+  | { type: 'lead'; etapaFunil?: EtapaFunil }
   | { type: 'testRide' }
   | { type: 'testRideVehicle'; vehicleId: string }
   | { type: 'simulator' }
@@ -49,7 +50,7 @@ interface QuickActionDialogProps {
 
 export function QuickActionDialog({ state, onClose, onLeadSuccess, onRideSuccess, navigate, region, onSelectRegion }: QuickActionDialogProps) {
   if (state.type === 'lead') {
-    return <LeadFormDialog onClose={onClose} onSuccess={onLeadSuccess} />
+    return <LeadFormDialog initialStage={state.etapaFunil} onClose={onClose} onSuccess={onLeadSuccess} />
   }
   if (state.type === 'testRide') {
     return <TestRideDialog onClose={onClose} onSuccess={onRideSuccess} />

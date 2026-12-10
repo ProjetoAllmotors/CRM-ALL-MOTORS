@@ -17,6 +17,7 @@ export interface ClienteDTO {
   telefone: string
   email?: string | null
   cpfCnpj?: string | null
+  bancoPreferencia?: string | null
   cidade?: string | null
   origemLead: string
   etapaFunil: EtapaFunil
@@ -31,6 +32,7 @@ export interface NovoClientePayload {
   telefone: string
   email?: string
   cpfCnpj?: string
+  bancoPreferencia?: string
   cidade?: string
   origemLead: string
   etapaFunil?: EtapaFunil
@@ -76,6 +78,8 @@ export interface PropostaDTO {
   id: string
   clienteId: string
   clienteNome: string
+  clienteCpfCnpj?: string | null
+  clienteBancoPreferencia?: string | null
   veiculoId: string
   veiculoModelo: string
   vendedorId: number

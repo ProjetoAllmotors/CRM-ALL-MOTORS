@@ -62,5 +62,5 @@ function RideSummary({ details }: { details: RideDetails }) {
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-start justify-between gap-4"><span className="shrink-0 text-slate-400">{label}</span><span className="text-right text-slate-100">{value}</span></div>
+  return <div className="flex items-start justify-between gap-4"><span className="shrink-0 text-slate-500">{label}</span><span className="text-right text-slate-900 dark:text-slate-100">{value}</span></div>
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { QuickActionButtons } from '../components/features/QuickActionButtons'
+import { useQuickActions } from '../components/features/useQuickActions'
 import { useUserRole } from '../auth/userRoleStore'
 import { useDateFilter } from '../components/layout/DateFilterContext'
 import { ApiError } from '../services/api'
@@ -18,6 +18,7 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 
 export function TestRidesPage() {
   const [activeTab, setActiveTab] = useState<'agenda' | 'frota'>('agenda')
+  const { openTestRide } = useQuickActions()
   const { role } = useUserRole()
   const { selectedDate } = useDateFilter()
   const ridesQuery = useQuery({ queryKey: crmQueryKeys.testRides, queryFn: crmService.listarTestRides })
@@ -37,7 +38,11 @@ export function TestRidesPage() {
           <h1 className="font-heading text-[28px] font-semibold tracking-tight">Test-Rides &amp; catálogo</h1>
           <p className="mt-1 text-sm text-slate-400">{role === 'admin' ? 'Agenda e veículos disponíveis.' : 'Sua agenda de test rides e veículos disponíveis.'}</p>
         </div>
-        <QuickActionButtons />
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={openTestRide} className="flex h-[38px] items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 text-xs font-medium text-white transition-colors hover:bg-brand-700">
+            <CalendarDays className="h-4 w-4" />Agendar Test-Ride
+          </button>
+        </div>
       </div>
 
       <div className="mb-5 mt-7 flex flex-wrap items-center gap-3">

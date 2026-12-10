@@ -17,7 +17,6 @@ type LoginData = z.infer<typeof loginSchema>
 
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [loginError, setLoginError] = useState<string | null>(null)
   const navigate = useNavigate()
   const { login } = useUserRole()
@@ -51,11 +50,9 @@ export function LoginPage() {
     }
   }
 
-  const isLight = theme === 'light'
-
   return (
-    <main className={`relative grid min-h-screen lg:grid-cols-2 ${isLight ? 'bg-[#F8FAFC] text-slate-900' : 'bg-canvas text-slate-50'}`}>
-      <section className={`hidden min-h-screen items-center justify-center lg:flex ${isLight ? 'bg-white' : 'bg-elevated'}`}>
+    <main className="relative grid min-h-screen bg-[#F8FAFC] text-slate-900 lg:grid-cols-2">
+      <section className="hidden min-h-screen items-center justify-center bg-white lg:flex">
         <div className="text-center">
           <img
             src="/aima-motors-logo.png"
@@ -67,38 +64,38 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className={`flex min-h-screen items-center justify-center px-6 py-8 ${isLight ? 'bg-[#F8FAFC]' : 'bg-canvas'}`}>
+      <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-6 py-8">
         <div className="w-full max-w-[360px]">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#3978CF]">Gestão comercial</p>
-          <h1 className={`mt-1 font-heading text-[24px] font-bold ${isLight ? 'text-[#102E61]' : 'text-slate-50'}`}>Acesso ao CRM</h1>
-          <p className={`mt-1 text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>Acompanhe clientes, oportunidades e resultados.</p>
+          <h1 className="mt-1 font-heading text-[24px] font-bold text-[#102E61]">Acesso ao CRM</h1>
+          <p className="mt-1 text-[10px] text-slate-600">Acompanhe clientes, oportunidades e resultados.</p>
           <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3" noValidate>
             <div>
-              <label htmlFor="email" className={`mb-1.5 block text-[9px] font-semibold ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>E-mail profissional</label>
+              <label htmlFor="email" className="mb-1.5 block text-[9px] font-semibold text-slate-700">E-mail profissional</label>
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
-                className={`h-9 w-full rounded-md px-3 text-[10px] focus:border-brand-500 ${isLight ? 'border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400' : 'border border-[#26354D] bg-elevated text-slate-100 placeholder:text-slate-500'}`}
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-[10px] text-slate-900 placeholder:text-slate-400 focus:border-brand-500"
                 {...register('email')}
               />
               {errors.email && <p className="mt-1 text-[10px] text-rose-300">{errors.email.message}</p>}
             </div>
             <div>
-              <label htmlFor="password" className={`mb-1.5 block text-[9px] font-semibold ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Senha</label>
+              <label htmlFor="password" className="mb-1.5 block text-[9px] font-semibold text-slate-700">Senha</label>
               <div className="relative">
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className={`h-9 w-full rounded-md px-3 pr-12 text-[10px] focus:border-brand-500 ${isLight ? 'border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400' : 'border border-[#26354D] bg-elevated text-slate-100 placeholder:text-slate-500'}`}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 pr-12 text-[10px] text-slate-900 placeholder:text-slate-400 focus:border-brand-500"
                   {...register('password')}
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                   onClick={() => setShowPassword((value) => !value)}
-                  className={`absolute inset-y-0 right-0 rounded-r-md px-2 text-[9px] ${isLight ? 'text-slate-500 hover:bg-slate-100' : 'text-slate-300 hover:bg-raised'}`}
+                  className="absolute inset-y-0 right-0 rounded-r-md px-2 text-[9px] text-slate-500 hover:bg-slate-100"
                 >
                   {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                 </button>
@@ -107,7 +104,7 @@ export function LoginPage() {
             </div>
             {loginError && <p role="alert" className="rounded-md bg-rose-950/60 px-3 py-2 text-[10px] text-rose-200">{loginError}</p>}
             <div className="flex items-center justify-between">
-              <label className={`flex items-center gap-1.5 text-[9px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              <label className="flex items-center gap-1.5 text-[9px] text-slate-600">
                 <input type="checkbox" className="h-3 w-3 rounded border-[#26354D] accent-brand-500" />
                 Lembrar de mim
               </label>
@@ -119,21 +116,9 @@ export function LoginPage() {
           </form>
 
 
-          <p className={`mt-4 text-center text-[8px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
+          <p className="mt-4 text-center text-[8px] text-slate-500">© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
         </div>
       </section>
-
-      <button
-        type="button"
-        onClick={() => setTheme(isLight ? 'dark' : 'light')}
-        className={`absolute bottom-5 right-5 flex h-10 items-center gap-2 rounded-lg border px-3 text-[11px] ${
-          isLight ? 'border-slate-300 bg-white text-slate-700 shadow-sm' : 'border-[#26354D] bg-raised text-slate-200'
-        }`}
-        aria-label={`Ativar tema ${isLight ? 'escuro' : 'claro'}`}
-      >
-        <span className={`h-3 w-3 rounded-full ${isLight ? 'bg-slate-400' : 'bg-brand-500'}`} />
-        {isLight ? 'Light Mode' : 'Dark Mode'}
-      </button>
     </main>
   )
 }

@@ -6,8 +6,6 @@ import { useQuickActions } from '../features/useQuickActions'
 import { useUserRole } from '../../auth/userRoleStore'
 import { DateFilterContext } from './DateFilterContext'
 
-const regions = ['Pernambuco', 'Alagoas', 'Paraíba', 'Rio Grande do Norte']
-
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sidebarVisible, setSidebarVisible] = useState(() => (
@@ -39,7 +37,7 @@ export function AppLayout() {
     <DateFilterContext.Provider value={{ selectedDate }}>
     <div data-theme={theme} className="app-shell min-h-screen bg-canvas text-slate-50 lg:flex">
       {sidebarVisible && (
-        <aside id="desktop-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-56 border-r border-border bg-elevated px-3 py-6 lg:flex lg:flex-col">
+        <aside id="desktop-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-56 overflow-y-auto border-r border-border bg-elevated px-2.5 py-4 lg:flex lg:flex-col">
           <SidebarContent />
         </aside>
       )}
@@ -52,7 +50,7 @@ export function AppLayout() {
             className="absolute inset-0 bg-black/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative flex h-full w-72 flex-col border-r border-border bg-elevated px-3 py-6">
+          <aside className="relative flex h-full w-72 flex-col overflow-y-auto border-r border-border bg-elevated px-2.5 py-4">
             <button
               type="button"
               aria-label="Fechar menu"
@@ -160,27 +158,40 @@ function localDateToday() {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { role } = useUserRole()
-  const operationalRoutes = ['/dashboard', '/pipeline', '/test-rides', '/catalogo', '/omnichannel', '/clientes', '/propostas', '/agenda-follow-ups', '/pedidos', '/pos-venda', '/encerramentos']
-  const adminRoutes = ['/assistencia', '/automacoes', '/envios', '/regras-acompanhamento', '/usuarios', '/configuracoes']
-  const items = navigationItems.filter((item) => operationalRoutes.includes(item.to) || (role === 'admin' && adminRoutes.includes(item.to)))
-  const managementItems = items.filter((item) => adminRoutes.includes(item.to))
+  const commonRoutes = [
+    '/dashboard',
+    '/pipeline',
+    '/test-rides',
+    '/catalogo',
+    '/omnichannel',
+    '/clientes',
+    '/automacoes',
+    '/pedidos',
+    '/pos-venda',
+    '/encerramentos',
+  ]
+  const adminRoutes = ['/usuarios', '/regras-acompanhamento']
+  const settingsItem = navigationItems.find((item) => item.to === '/configuracoes')
+  const SettingsIcon = settingsItem?.icon
+  const commonItems = navigationItems.filter((item) => commonRoutes.includes(item.to))
+  const adminItems = navigationItems.filter((item) => adminRoutes.includes(item.to))
 
   return (
     <>
-      <NavLink to="/dashboard" onClick={onNavigate} className="mb-9 block px-3">
-        <span className="block font-heading text-[21px] font-bold tracking-tight">ALL MOTORS</span>
-        <span className="mt-1 block text-[10px] tracking-wide text-slate-400">BRASIL&nbsp;&nbsp; / &nbsp;&nbsp;CRM 360°</span>
+      <NavLink to="/dashboard" onClick={onNavigate} className="mb-5 block px-2.5">
+        <span className="block font-heading text-[18px] font-bold tracking-tight">ALL MOTORS</span>
+        <span className="mt-1 block text-[9px] tracking-wide text-slate-400">BRASIL&nbsp;&nbsp; / &nbsp;&nbsp;CRM 360°</span>
       </NavLink>
-      <div className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Área de trabalho</div>
-      <nav aria-label="Navegação principal" className="space-y-1">
-        {items.filter((item) => !adminRoutes.includes(item.to)).map(({ label, to, icon: Icon }) => (
+      <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">Área de trabalho</div>
+      <nav aria-label="Navegação principal" className="space-y-0.5">
+        {commonItems.map(({ label, to, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex h-11 items-center gap-3 rounded-lg px-3 text-xs transition-colors ${
-                isActive ? 'bg-[#12305B] font-semibold text-[#66A5FF]' : 'text-slate-400 hover:bg-raised hover:text-slate-100'
+              `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
+                isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'
               }`
             }
           >
@@ -189,37 +200,49 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
+      {role === 'seller' && settingsItem && SettingsIcon && (
+        <nav aria-label="Configurações" className="mt-0.5 space-y-0.5">
+          <NavLink
+            to={settingsItem.to}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
+                isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'
+              }`
+            }
+          >
+            <SettingsIcon className="h-4 w-4 shrink-0" />
+            <span>{settingsItem.label}</span>
+          </NavLink>
+        </nav>
+      )}
       {role === 'admin' && (
-        <div className="mt-7 border-t border-border pt-5">
-          <div className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Administração</div>
-          <nav aria-label="Administração" className="space-y-1">
-            {managementItems.map(({ label, to, icon: Icon }) => (
+        <div className="mt-3 border-t border-border pt-3">
+          <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">Administração</div>
+          <nav aria-label="Navegação administrativa" className="space-y-0.5">
+            {adminItems.map(({ label, to, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 onClick={onNavigate}
-                className={({ isActive }) => `flex h-11 items-center gap-3 rounded-lg px-3 text-xs transition-colors ${isActive ? 'bg-[#12305B] font-semibold text-[#66A5FF]' : 'text-slate-400 hover:bg-raised hover:text-slate-100'}`}
+                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'}`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
               </NavLink>
             ))}
+            {settingsItem && SettingsIcon && (
+              <NavLink
+                to={settingsItem.to}
+                onClick={onNavigate}
+                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'}`}
+              >
+                <SettingsIcon className="h-4 w-4 shrink-0" />
+                <span>{settingsItem.label}</span>
+              </NavLink>
+            )}
           </nav>
         </div>
-      )}
-      {role === 'admin' && (
-        <>
-          <div className="mt-7 border-t border-border pt-6">
-            <p className="px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rede Nordeste</p>
-            <ul className="mt-3 space-y-3 px-2">
-              {regions.map((region) => <li key={region} className="text-xs text-slate-400">{region}</li>)}
-            </ul>
-          </div>
-          <div className="mb-6 rounded-lg bg-[#0D2545] p-3">
-            <p className="font-heading text-base font-semibold leading-5">Energia que<br />move vidas.</p>
-            <p className="mt-2 text-[10px] text-[#66A5FF]">Concessionária AIMA</p>
-          </div>
-        </>
       )}
     </>
   )

@@ -17,6 +17,14 @@ const leadSchema = z.object({
 
 type LeadFormValues = z.infer<typeof leadSchema>
 
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+  if (digits.length <= 2) return digits ? `(${digits}` : ''
+  if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+}
+
 interface LeadFormDialogProps {
   onClose(): void
   onSuccess(details: LeadDetails): void
@@ -24,7 +32,7 @@ interface LeadFormDialogProps {
 
 export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
   const queryClient = useQueryClient()
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
+  const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
     defaultValues: { name: '', phone: '', email: '', city: '' },
   })
@@ -39,6 +47,7 @@ export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
         origemLead: 'SITE',
       })
       await queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes })
+      await queryClient.invalidateQueries({ queryKey: crmQueryKeys.dashboard })
       onSuccess({
         name: values.name,
         city: values.city,
@@ -58,7 +67,16 @@ export function LeadFormDialog({ onClose, onSuccess }: LeadFormDialogProps) {
           <input {...register('name')} placeholder="Ex.: Fernanda Rocha" className="field-control" />
         </Field>
         <Field label="Telefone" error={errors.phone?.message}>
-          <input {...register('phone')} type="tel" autoComplete="tel" placeholder="(81) 99999-0000" className="field-control" />
+          <input
+            {...register('phone')}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="(81) 99999-0000"
+            maxLength={15}
+            onChange={(event) => setValue('phone', formatPhone(event.target.value), { shouldValidate: true })}
+            className="field-control"
+          />
         </Field>
         <Field label="E-mail (opcional)" error={errors.email?.message}>
           <input {...register('email')} type="email" autoComplete="email" placeholder="cliente@exemplo.com" className="field-control" />

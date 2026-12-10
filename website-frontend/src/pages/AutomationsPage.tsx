@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, TrendingUp } from "lucide-react";
 import { QuickActionButtons } from "../components/features/QuickActionButtons";
+import { useUserRole } from "../auth/userRoleStore";
 
 const initialRules = [
   {
@@ -75,6 +76,7 @@ const channels = [
 export function AutomationsPage() {
   const [rules, setRules] = useState(initialRules);
   const [notice, setNotice] = useState("");
+  const { role } = useUserRole();
 
   function toggleRule(id: string) {
     setRules((current) =>
@@ -152,6 +154,7 @@ export function AutomationsPage() {
         </article>
 
         <div className="space-y-5">
+          {role === "admin" && (
           <article className="rounded-xl bg-elevated p-5">
             <div className="flex items-start justify-between">
               <div>
@@ -189,6 +192,7 @@ export function AutomationsPage() {
               ))}
             </ol>
           </article>
+          )}
 
           <article className="rounded-xl bg-elevated p-5">
             <div className="flex items-start justify-between">

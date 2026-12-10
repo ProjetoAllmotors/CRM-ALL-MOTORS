@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { useQuickActions } from '../components/features/useQuickActions'
 import { ApiError } from '../services/api'
 import { crmQueryKeys, crmService } from '../services/crmService'
+import { ModalShell } from '../components/features/ModalShell'
+import { SimulatorDialog } from '../components/features/SimulatorDialog'
+import { TestRideDialog } from '../components/features/TestRideDialog'
+import type { CatalogoVeiculoDTO } from '../services/crmService'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -12,6 +15,8 @@ export function CatalogPage() {
   const { openSimulator } = useQuickActions()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
+  const [selectedModel, setSelectedModel] = useState<CatalogoVeiculoDTO | null>(null)
+  const [dialogVehicle, setDialogVehicle] = useState<{ type: 'simulator' | 'testRide'; vehicleId: string } | null>(null)
   const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
   const models = catalogQuery.data ?? []
   const categories = [...new Set(models.map((model) => model.categoria))]
@@ -64,14 +69,19 @@ export function CatalogPage() {
                 <h2 className="text-base font-semibold">Portfólio</h2>
                 <p className="mt-1 text-[11px] text-slate-400">{models.length} veículos ativos</p>
               </div>
-              <label className="flex h-8 items-center gap-2 rounded-md bg-[#172B49] px-3">
+              <label className="flex h-9 items-center gap-2 rounded-md bg-[#172B49] px-3">
                 <span className="sr-only">Filtrar modelo</span>
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar modelo" className="w-28 bg-transparent text-[10px] placeholder:text-slate-400" />
-                <select value={category} onChange={(event) => setCategory(event.target.value)} className="max-w-40 bg-transparent text-[10px] text-[#8AB9FF]">
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar modelo" className="h-full w-28 bg-transparent text-[10px] placeholder:text-slate-400 focus:outline-none" />
+                <span className="h-5 w-px bg-[#26354D]" aria-hidden="true" />
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  className="h-full max-w-40 cursor-pointer appearance-none bg-transparent pr-1 text-[10px] text-[#8AB9FF] focus:outline-none"
+                  aria-label="Filtrar por categoria"
+                >
                   <option className="bg-elevated" value="">Todas as categorias</option>
                   {categories.map((item) => <option className="bg-elevated" key={item} value={item}>{item}</option>)}
                 </select>
-                <ChevronDown className="h-3 w-3 text-[#8AB9FF]" />
               </label>
             </div>
             <div className="mt-5 overflow-x-auto">
@@ -83,7 +93,19 @@ export function CatalogPage() {
                 </thead>
                 <tbody>
                   {visibleModels.map((model) => (
-                    <tr key={model.id} className="text-[10px] even:bg-[#152238] hover:bg-[#1B2C46]">
+                    <tr
+                      key={model.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedModel(model)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setSelectedModel(model)
+                        }
+                      }}
+                      className="cursor-pointer text-[10px] even:bg-[#152238] transition-colors hover:bg-white/5"
+                    >
                       <td className="rounded-l px-3 py-3 font-medium">{model.modelo}</td>
                       <td className="px-3 py-3">{model.categoria}</td>
                       <td className="px-3 py-3">{model.autonomiaKm} km</td>
@@ -102,6 +124,77 @@ export function CatalogPage() {
         </>
       )}
       <p className="mt-5 text-[10px] leading-relaxed text-slate-400">A classificação e as exigências de circulação devem ser confirmadas conforme especificações e regras locais.</p>
+      {selectedModel && (
+        <ModalShell
+          title={selectedModel.modelo}
+          description="Ficha técnica e informações de circulação"
+          onClose={() => setSelectedModel(null)}
+          size="large"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#12305B] px-3 py-1 text-[9px] font-semibold text-[#8AB9FF]">{selectedModel.categoria}</span>
+            <span className={`rounded-full px-3 py-1 text-[9px] font-semibold ${selectedModel.estoqueDisponivel > 0 ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'}`}>
+              {selectedModel.estoqueDisponivel > 0 ? `${selectedModel.estoqueDisponivel} em estoque` : 'Sem estoque'}
+            </span>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {[
+              ['Motor', selectedModel.motor || 'Não informado'],
+              ['Velocidade máxima', `${selectedModel.velocidadeMaxKmh} km/h`],
+              ['Autonomia', `até ${selectedModel.autonomiaKm} km`],
+              ['Bateria', selectedModel.bateria || 'Não informada'],
+              ['Preço sugerido', currency.format(selectedModel.precoSugerido)],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-border bg-[#11203A] p-4">
+                <p className="text-[9px] uppercase tracking-wide text-slate-400">{label}</p>
+                <p className="mt-2 text-sm font-semibold text-slate-100">{value}</p>
+              </div>
+            ))}
+          </div>
+
+          {selectedModel.observacoes && (
+            <div className="mt-4 rounded-lg border border-amber-700/40 bg-amber-950/30 p-4">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-amber-300">Observações e regras de circulação</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-amber-100/90">{selectedModel.observacoes}</p>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              disabled={selectedModel.estoqueDisponivel <= 0}
+              onClick={() => {
+                setDialogVehicle({ type: 'simulator', vehicleId: selectedModel.id })
+                setSelectedModel(null)
+              }}
+              className="h-10 flex-1 rounded-md bg-raised text-xs font-semibold hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Simular Proposta
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDialogVehicle({ type: 'testRide', vehicleId: selectedModel.id })
+                setSelectedModel(null)
+              }}
+              className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold text-white hover:bg-brand-700"
+            >
+              Agendar Test-Ride
+            </button>
+          </div>
+        </ModalShell>
+      )}
+      {dialogVehicle?.type === 'simulator' && (
+        <SimulatorDialog initialVehicleId={dialogVehicle.vehicleId} onClose={() => setDialogVehicle(null)} />
+      )}
+      {dialogVehicle?.type === 'testRide' && (
+        <TestRideDialog
+          initialVehicleId={dialogVehicle.vehicleId}
+          onClose={() => setDialogVehicle(null)}
+          onSuccess={() => setDialogVehicle(null)}
+        />
+      )}
     </div>
   )
 }

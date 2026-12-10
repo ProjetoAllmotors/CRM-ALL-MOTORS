@@ -38,7 +38,10 @@ export function PipelinePage() {
     onError: (_error, _variables, context) => {
       if (context?.previous) queryClient.setQueryData(crmQueryKeys.clientes, context.previous)
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes }),
+      queryClient.invalidateQueries({ queryKey: crmQueryKeys.dashboard }),
+    ]),
   })
 
   const loadingMessage = clientsQuery.isLoading

@@ -23,9 +23,10 @@ type RideFormValues = z.infer<typeof rideSchema>
 interface TestRideDialogProps {
   onClose(): void
   onSuccess(details: RideDetails): void
+  initialVehicleId?: string
 }
 
-export function TestRideDialog({ onClose, onSuccess }: TestRideDialogProps) {
+export function TestRideDialog({ onClose, onSuccess, initialVehicleId }: TestRideDialogProps) {
   const queryClient = useQueryClient()
   const clientsQuery = useQuery({ queryKey: crmQueryKeys.clientes, queryFn: crmService.listarClientes })
   const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
@@ -35,7 +36,7 @@ export function TestRideDialog({ onClose, onSuccess }: TestRideDialogProps) {
     resolver: zodResolver(rideSchema),
     defaultValues: {
       clienteId: '',
-      veiculoId: '',
+      veiculoId: initialVehicleId ?? '',
       date: '',
       time: '14:30',
       licenseReviewed: false,

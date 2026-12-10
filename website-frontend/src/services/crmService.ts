@@ -40,10 +40,13 @@ export interface CatalogoVeiculoDTO {
   id: string
   modelo: string
   categoria: string
+  motor?: string | null
+  bateria?: string | null
   autonomiaKm: number
   velocidadeMaxKmh: number
   precoSugerido: number
   estoqueDisponivel: number
+  observacoes?: string | null
   ativo: boolean
   criadoEm: string
 }
@@ -115,6 +118,23 @@ export interface FollowupDTO {
   criadoEm: string
 }
 
+export interface PedidoDTO {
+  id: string
+  numeroPedido: number | null
+  propostaId: string
+  clienteId: string
+  clienteNome: string
+  veiculoId: string
+  veiculoModelo: string
+  vendedorId: number
+  vendedorNome: string
+  valorFinal: number
+  formaPagamento: string
+  statusEntrega: string
+  dataFaturamento: string
+  dataEntrega: string | null
+}
+
 export interface NovoFollowupPayload {
   clienteId: string
   titulo: string
@@ -138,6 +158,11 @@ export const crmService = {
     apiFetch<ClienteDTO>('/clientes', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  excluirCliente: (clienteId: string) =>
+    apiFetch<void>(`/clientes/${encodeURIComponent(clienteId)}`, {
+      method: 'DELETE',
     }),
 
   moverEtapaFunil: (clienteId: string, etapa: EtapaFunil) =>
@@ -168,6 +193,14 @@ export const crmService = {
 
   listarFollowups: () =>
     apiFetch<FollowupDTO[]>('/followups'),
+
+  listarPedidos: () =>
+    apiFetch<PedidoDTO[]>('/pedidos'),
+
+  fecharPedido: (propostaId: string, formaPagamento: string) =>
+    apiFetch<PedidoDTO>(`/pedidos/fechar?propostaId=${encodeURIComponent(propostaId)}&formaPagamento=${encodeURIComponent(formaPagamento)}`, {
+      method: 'POST',
+    }),
 
   criarFollowup: (payload: NovoFollowupPayload) =>
     apiFetch<FollowupDTO>('/followups', {

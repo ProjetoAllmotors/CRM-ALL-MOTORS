@@ -37,9 +37,17 @@ export function LoginPage() {
       login(usuario)
       navigate(usuario.perfil === 'ADMIN' ? '/dashboard' : '/pipeline')
     } catch (error) {
-      setLoginError(error instanceof ApiError
-        ? error.message
-        : 'Não foi possível entrar. Verifique a conexão e tente novamente.')
+      if (error instanceof ApiError) {
+        if (error.status === 401 || error.status === 403 || error.status === 409) {
+          setLoginError('Senha incorreta.')
+        } else if (error.status === 429) {
+          setLoginError('Muitas tentativas. Aguarde alguns minutos e tente novamente.')
+        } else {
+          setLoginError('Não foi possível entrar. Tente novamente em alguns instantes.')
+        }
+      } else {
+        setLoginError('Não foi possível entrar. Verifique a conexão e tente novamente.')
+      }
     }
   }
 
@@ -109,6 +117,7 @@ export function LoginPage() {
               {isSubmitting ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
+
 
           <p className={`mt-4 text-center text-[8px] ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
         </div>

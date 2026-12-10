@@ -9,17 +9,18 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 
 interface SimulatorDialogProps {
   onClose(): void
+  initialVehicleId?: string
 }
 
-export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
+export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogProps) {
   const queryClient = useQueryClient()
   const clientsQuery = useQuery({ queryKey: crmQueryKeys.clientes, queryFn: crmService.listarClientes })
   const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
   const clients = clientsQuery.data ?? []
   const products = (catalogQuery.data ?? []).filter((vehicle) => vehicle.ativo && vehicle.estoqueDisponivel > 0)
   const [selectedClientId, setSelectedClientId] = useState('')
-  const [selectedVehicleId, setSelectedVehicleId] = useState('')
-  const [downPayment, setDownPayment] = useState(0)
+  const [selectedVehicleId, setSelectedVehicleId] = useState(initialVehicleId ?? '')
+  const [downPaymentText, setDownPaymentText] = useState('')
   const [installments, setInstallments] = useState(12)
   const [distance, setDistance] = useState(1000)
   const [saving, setSaving] = useState(false)
@@ -27,13 +28,15 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
   const [successMessage, setSuccessMessage] = useState('')
   const product = products.find((item) => item.id === selectedVehicleId) ?? products[0]
 
-  const principal = Math.max(0, (product?.precoSugerido ?? 0) - downPayment)
+  const downPayment = Math.max(0, Number(downPaymentText.replace(/\D/g, '')) || 0)
+  const effectiveDownPayment = Math.min(downPayment, product?.precoSugerido ?? 0)
+  const principal = Math.max(0, (product?.precoSugerido ?? 0) - effectiveDownPayment)
   const kmFactor = Math.max(0, distance) / 1000
   const fuel = 174.29 * kmFactor
   const electricity = 33.25 * kmFactor
   const estimate = {
     installment: principal / installments,
-    total: downPayment + principal,
+    total: effectiveDownPayment + principal,
     fuel,
     electricity,
     savings: fuel - electricity,
@@ -53,7 +56,7 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
       const proposal = await crmService.gerarProposta({
         clienteId: selectedClientId,
         veiculoId: product.id,
-        valorEntrada: downPayment,
+        valorEntrada: effectiveDownPayment,
         parcelas: installments,
         taxaJurosMensal: 0,
       })
@@ -84,7 +87,10 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
           <select required value={product?.id ?? ''} onChange={(event) => {
             setSelectedVehicleId(event.target.value)
             const nextProduct = products.find((item) => item.id === event.target.value)
-            if (nextProduct) setDownPayment((current) => Math.min(current, nextProduct.precoSugerido))
+            if (nextProduct && downPaymentText) {
+              const current = Number(downPaymentText.replace(/\D/g, '')) || 0
+              setDownPaymentText(String(Math.min(current, nextProduct.precoSugerido)))
+            }
           }} className="field-control" disabled={catalogQuery.isLoading || products.length === 0}>
             <option value="">Selecione um veículo</option>
             {products.map((item) => <option key={item.id} value={item.id}>{item.modelo} · {currency.format(item.precoSugerido)}</option>)}
@@ -94,7 +100,20 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
           <Field label="Entrada">
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">R$</span>
-              <input type="number" min="0" max={product?.precoSugerido ?? 0} step="100" value={downPayment} onChange={(event) => setDownPayment(Math.min(product?.precoSugerido ?? 0, Math.max(0, Number(event.target.value))))} className="field-control pl-9" />
+              <input
+                type="text"
+                inputMode="decimal"
+                value={downPaymentText}
+                placeholder="0"
+                onChange={(event) => {
+                  setDownPaymentText(event.target.value.replace(/\D/g, ''))
+                }}
+                onBlur={() => {
+                  if (!downPaymentText) return
+                  setDownPaymentText(String(Math.min(downPayment, product?.precoSugerido ?? 0)))
+                }}
+                className="field-control pl-9"
+              />
             </div>
           </Field>
           <Field label="Condição estimativa">
@@ -109,7 +128,14 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
           </Field>
           <Field label="Distância mensal">
             <div className="relative">
-              <input type="number" min="0" step="100" value={distance} onChange={(event) => setDistance(Math.max(0, Number(event.target.value)))} className="field-control pr-12" />
+              <input
+                type="text"
+                inputMode="numeric"
+                value={distance === 0 ? '' : String(distance)}
+                placeholder="0"
+                onChange={(event) => setDistance(Math.max(0, Number(event.target.value.replace(/\D/g, '')) || 0))}
+                className="field-control pr-12"
+              />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-400">km/mês</span>
             </div>
           </Field>
@@ -123,7 +149,7 @@ export function SimulatorDialog({ onClose }: SimulatorDialogProps) {
             </div>
             <div className="text-right">
               <p className="text-[9px] text-slate-400">{installments} parcelas</p>
-              <p className="mt-1 text-[9px] text-slate-300">Saldo {currency.format((product?.precoSugerido ?? 0) - downPayment)}</p>
+              <p className="mt-1 text-[9px] text-slate-300">Saldo {currency.format((product?.precoSugerido ?? 0) - effectiveDownPayment)}</p>
             </div>
           </div>
           <p className="mt-2 text-[8px] text-slate-400">Total estimado: {currency.format(estimate.total)} · sujeito à análise da instituição financeira.</p>

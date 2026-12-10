@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { Search, Trash2 } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { crmQueryKeys, crmService, type EtapaFunil } from '../services/crmService'
 import { ApiError } from '../services/api'
@@ -16,11 +16,37 @@ const stages: Record<EtapaFunil, string> = {
 
 export function ClientsPage() {
   const [search, setSearch] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<import('../services/crmService').ClienteDTO | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const queryClient = useQueryClient()
   const clientsQuery = useQuery({ queryKey: crmQueryKeys.clientes, queryFn: crmService.listarClientes })
   const clients = clientsQuery.data ?? []
   const visibleClients = clients.filter((client) => (
     `${client.nome} ${client.email ?? ''} ${client.telefone} ${client.cidade ?? ''}`.toLowerCase().includes(search.toLowerCase())
   ))
+
+  async function confirmarExclusao() {
+    if (!pendingDelete) return
+    setDeleting(true)
+    setFeedback('')
+    try {
+      await crmService.excluirCliente(pendingDelete.id)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.clientes }),
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.testRides }),
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.propostas }),
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.dashboard }),
+        queryClient.invalidateQueries({ queryKey: crmQueryKeys.followups }),
+      ])
+      setFeedback(`Cliente ${pendingDelete.nome} excluído.`)
+      setPendingDelete(null)
+    } catch (error) {
+      setFeedback(error instanceof ApiError ? error.message : 'Não foi possível excluir o cliente.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[1152px]">
@@ -54,7 +80,7 @@ export function ClientsPage() {
             <table className="w-full min-w-[760px] text-left">
               <thead className="border-b border-border bg-raised text-[9px] uppercase tracking-wide text-slate-400">
                 <tr>
-                  {['Nome', 'Telefone', 'E-mail', 'Cidade', 'Origem', 'Etapa'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
+                  {['Nome', 'Telefone', 'E-mail', 'Cidade', 'Origem', 'Etapa', 'Ações'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -66,6 +92,16 @@ export function ClientsPage() {
                     <td className="px-4 py-4 text-slate-300">{client.cidade || '—'}</td>
                     <td className="px-4 py-4 text-slate-400">{client.origemLead}</td>
                     <td className="px-4 py-4"><span className="rounded-md bg-[#172B49] px-2 py-1 text-[10px] text-[#CFE1FF]">{stages[client.etapaFunil]}</span></td>
+                    <td className="px-4 py-4 text-right">
+                      <button
+                        type="button"
+                        aria-label={`Excluir ${client.nome}`}
+                        onClick={() => setPendingDelete(client)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-950 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -73,6 +109,23 @@ export function ClientsPage() {
           </div>
         )}
       </section>
+      {feedback && <p role="status" className="mt-4 rounded-lg bg-elevated px-4 py-3 text-xs text-slate-300">{feedback}</p>}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-client-title" className="w-full max-w-md rounded-xl border border-border bg-elevated p-5 shadow-2xl">
+            <h2 id="delete-client-title" className="text-base font-semibold">Excluir cliente</h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+              Excluir <strong className="text-slate-200">{pendingDelete.nome}</strong>? Test-rides, propostas, pedidos e follow-ups relacionados também serão removidos.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)} className="h-9 flex-1 rounded-md bg-raised text-xs hover:bg-slate-700">Cancelar</button>
+              <button type="button" disabled={deleting} onClick={confirmarExclusao} className="h-9 flex-1 rounded-md bg-rose-700 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-60">
+                {deleting ? 'Excluindo...' : 'Excluir cliente'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

@@ -26,7 +26,9 @@ export type DialogState =
   | null
   | { type: 'lead' }
   | { type: 'testRide' }
+  | { type: 'testRideVehicle'; vehicleId: string }
   | { type: 'simulator' }
+  | { type: 'simulatorVehicle'; vehicleId: string }
   | { type: 'regionFilter' }
   | { type: 'globalSearch' }
   | { type: 'triage' }
@@ -52,8 +54,14 @@ export function QuickActionDialog({ state, onClose, onLeadSuccess, onRideSuccess
   if (state.type === 'testRide') {
     return <TestRideDialog onClose={onClose} onSuccess={onRideSuccess} />
   }
+  if (state.type === 'testRideVehicle') {
+    return <TestRideDialog initialVehicleId={state.vehicleId} onClose={onClose} onSuccess={onRideSuccess} />
+  }
   if (state.type === 'simulator') {
     return <SimulatorDialog onClose={onClose} />
+  }
+  if (state.type === 'simulatorVehicle') {
+    return <SimulatorDialog initialVehicleId={state.vehicleId} onClose={onClose} />
   }
   if (state.type === 'regionFilter') {
     return <RegionFilterDialog selectedRegion={region} onClose={onClose} onSelect={onSelectRegion} />

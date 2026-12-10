@@ -49,14 +49,12 @@ export default function App() {
                 <Route path="/encerramentos" element={<ClosingPage />} />
                 <Route path="/omnichannel" element={<OmnichannelPage />} />
                 <Route path="/agenda-follow-ups" element={<FollowupsAgendaPage />} />
+                <Route path="/automacoes" element={<AutomationsPage />} />
+                <Route path="/configuracoes" element={<StoreSettingsPage />} />
                 <Route element={<RequireAdmin />}>
-                  <Route path="/assistencia" element={<GenericPage title="Assistência técnica" kind="support" />} />
                   <Route path="/envios" element={<DeliveryPage />} />
-                  <Route path="/automacoes" element={<AutomationsPage />} />
-                  <Route path="/configuracoes" element={<StoreSettingsPage />} />
                   <Route path="/usuarios" element={<UsersPage />} />
                   <Route path="/regras-acompanhamento" element={<FollowupRulesPage />} />
-                  <Route path="/leads" element={<GenericPage title="Leads" kind="leads" />} />
                 </Route>
                 <Route path="/*" element={<Navigate to="/dashboard" replace />} />
               </Route>
@@ -77,3 +75,4 @@ function RequireAdmin() {
   const { role } = useUserRole()
   return role === 'admin' ? <Outlet /> : <Navigate to="/dashboard" replace />
 }
+

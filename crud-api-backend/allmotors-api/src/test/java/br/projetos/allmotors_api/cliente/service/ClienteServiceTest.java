@@ -118,6 +118,7 @@ class ClienteServiceTest {
                 "CLIENTE@EXEMPLO.COM",
                 null,
                 null,
+                null,
                 "Recife",
                 "SITE",
                 null,

@@ -1,4 +1,4 @@
-:80 {
+{$SITE_ADDRESS::80} {
     @api path /api/*
 
     handle @api {

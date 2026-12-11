@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ArrowUpRight, Check, TrendingUp } from "lucide-react";
 import { QuickActionButtons } from "../components/features/QuickActionButtons";
 import { useUserRole } from "../auth/userRoleStore";
+import { useQuery } from "@tanstack/react-query";
+import { crmQueryKeys, crmService } from "../services/crmService";
 
 const initialRules = [
   {
@@ -77,6 +79,10 @@ export function AutomationsPage() {
   const [rules, setRules] = useState(initialRules);
   const [notice, setNotice] = useState("");
   const { role } = useUserRole();
+  const birthdaysQuery = useQuery({
+    queryKey: [...crmQueryKeys.clientes, "aniversariantes"] as const,
+    queryFn: crmService.listarAniversariantes,
+  });
 
   function toggleRule(id: string) {
     setRules((current) =>
@@ -99,6 +105,46 @@ export function AutomationsPage() {
         </div>
         <QuickActionButtons />
       </header>
+
+      <section className="mt-7 rounded-xl bg-elevated p-5">
+        <h2 className="text-sm font-semibold">Aniversariantes</h2>
+        <p className="mt-1 text-[9px] text-slate-400">Clientes que fazem aniversário hoje ou nos próximos 7 dias.</p>
+        {birthdaysQuery.isLoading ? (
+          <p className="mt-4 text-[10px] text-slate-400">Carregando aniversariantes...</p>
+        ) : birthdaysQuery.isError ? (
+          <p className="mt-4 text-[10px] text-rose-300">Não foi possível carregar os aniversariantes.</p>
+        ) : (birthdaysQuery.data ?? []).length === 0 ? (
+          <p className="mt-4 text-[10px] text-slate-400">Nenhum aniversariante no período.</p>
+        ) : (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {(birthdaysQuery.data ?? []).map((cliente) => (
+              <article key={cliente.id} className="flex items-center justify-between rounded-lg bg-raised px-3 py-3">
+                <div>
+                  <h3 className="text-[10px] font-semibold">{cliente.nome}</h3>
+                  <p className="mt-1 text-[9px] text-slate-400">{cliente.telefone}</p>
+                </div>
+                <div className="flex gap-2">
+                  <a
+                    href={`https://wa.me/55${cliente.telefone.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-md bg-emerald-600 px-2 py-1 text-[9px] font-semibold text-white"
+                  >
+                    WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard.writeText(cliente.telefone)}
+                    className="rounded-md bg-raised px-2 py-1 text-[9px] text-slate-200"
+                  >
+                    Copiar
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="mt-7 grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
         <article className="rounded-xl bg-elevated p-5">

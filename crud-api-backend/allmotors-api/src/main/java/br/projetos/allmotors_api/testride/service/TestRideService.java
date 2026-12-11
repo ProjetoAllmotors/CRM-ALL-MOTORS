@@ -76,4 +76,18 @@ public class TestRideService {
                 .map(TestRideResposta::from)
                 .toList();
     }
+
+    @Transactional
+    public TestRideResposta atualizarStatus(UUID id, TestRideStatus status, Usuario autenticado) {
+        var testRide = testRideRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Test Ride não encontrado."));
+        if (autenticado.getPerfil() != Perfil.ADMIN
+                && (testRide.getVendedor() == null
+                        || !testRide.getVendedor().getId().equals(autenticado.getId()))) {
+            throw new RecursoNaoEncontradoException("Test Ride não encontrado.");
+        }
+        testRide.setStatus(status);
+        testRideRepository.save(testRide);
+        return TestRideResposta.from(testRide);
+    }
 }

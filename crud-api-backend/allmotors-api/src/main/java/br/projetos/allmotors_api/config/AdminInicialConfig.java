@@ -55,7 +55,7 @@ public class AdminInicialConfig implements CommandLineRunner {
                 return;
             }
             admin = new Usuario();
-            admin.setNome("Administrador");
+            admin.setNome("Marina Costa");
             admin.setEmail(emailConfigurado);
         }
 

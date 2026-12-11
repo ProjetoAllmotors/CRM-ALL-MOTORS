@@ -101,7 +101,7 @@ export function ClientsPage() {
                     <td className="px-4 py-4 text-slate-300">{client.bancoPreferencia || '—'}</td>
                     <td className="px-4 py-4 text-slate-300">{client.cidade || '—'}</td>
                     <td className="px-4 py-4 text-slate-400">{client.origemLead}</td>
-                    <td className="px-4 py-4"><span className="rounded-md bg-[#172B49] px-2 py-1 text-[10px] text-[#CFE1FF]">{stages[client.etapaFunil]}</span></td>
+                    <td className="px-4 py-4"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">{stages[client.etapaFunil]}</span></td>
                     <td className="px-4 py-4 text-right">
                       <button
                         type="button"

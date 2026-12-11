@@ -1,6 +1,7 @@
 import {
   Bike,
   CalendarClock,
+  CircleDollarSign,
   FileText,
   Gauge,
   MessageSquareText,
@@ -18,6 +19,7 @@ export const navigationItems = [
   { label: 'Propostas', to: '/propostas', icon: FileText },
   { label: 'Pedidos', to: '/pedidos', icon: ShoppingBag },
   { label: 'Pós-venda', to: '/pos-venda', icon: MessageSquareText },
+  { label: 'Encerramentos', to: '/encerramentos', icon: CircleDollarSign },
   { label: 'Catálogo All Motors', to: '/catalogo', icon: Bike },
   { label: 'Omnichannel', to: '/omnichannel', icon: MessageSquareText },
   { label: 'Leads e clientes', to: '/clientes', icon: Users },

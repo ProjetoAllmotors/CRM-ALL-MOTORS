@@ -57,7 +57,7 @@ export function ModalShell({ title, description, children, onClose, size = 'medi
       className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-6"
       onMouseDown={closeFromBackdrop}
     >
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={title ? 'quick-dialog-title' : undefined} aria-label={title ? undefined : 'Confirmação'} onKeyDown={keepFocusInDialog} className={`relative my-auto max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl border border-border bg-elevated p-5 shadow-2xl sm:p-6 ${size === 'frame' ? 'h-[550px] max-w-[600px]' : size === 'large' ? 'max-w-[600px]' : 'max-w-[560px]'}`}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={title ? 'quick-dialog-title' : undefined} aria-label={title ? undefined : 'Confirmação'} onKeyDown={keepFocusInDialog} className={`relative my-auto max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-xl border border-slate-200 bg-white text-slate-900 p-5 shadow-2xl dark:border-slate-800 dark:bg-[#0b162c] dark:text-slate-100 sm:p-6 ${size === 'frame' ? 'h-[550px] max-w-[600px]' : size === 'large' ? 'max-w-[600px]' : 'max-w-[560px]'}`}>
         <button ref={closeButtonRef} type="button" aria-label="Fechar janela" onClick={onClose} className="absolute right-4 top-4 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-raised hover:text-white">
           <X className="h-4 w-4" />
         </button>

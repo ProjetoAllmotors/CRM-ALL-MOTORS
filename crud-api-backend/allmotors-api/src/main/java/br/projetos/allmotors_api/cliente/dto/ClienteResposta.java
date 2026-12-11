@@ -1,6 +1,7 @@
 package br.projetos.allmotors_api.cliente.dto;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import br.projetos.allmotors_api.cliente.model.Cliente;
@@ -13,6 +14,7 @@ public record ClienteResposta(
         String email,
         String cpfCnpj,
         String bancoPreferencia,
+        LocalDate dataNascimento,
         String cidade,
         String origemLead,
         EtapaFunil etapaFunil,
@@ -29,6 +31,7 @@ public record ClienteResposta(
                 cliente.getEmail(),
                 cliente.getCpfCnpj(),
                 cliente.getBancoPreferencia(),
+                cliente.getDataNascimento(),
                 cliente.getCidade(),
                 cliente.getOrigemLead(),
                 cliente.getEtapaFunil(),

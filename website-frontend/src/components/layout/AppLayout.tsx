@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { navigationItems } from '../../data/navigation'
@@ -21,6 +21,10 @@ export function AppLayout() {
   const { region, openRegionFilter, openGlobalSearch } = useQuickActions()
   const { role, userName, logout: logoutSession } = useUserRole()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
 
   function toggleTheme() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark'
@@ -167,6 +171,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     '/propostas',
     '/pedidos',
     '/pos-venda',
+    '/encerramentos',
     '/catalogo',
     '/omnichannel',
     '/clientes',

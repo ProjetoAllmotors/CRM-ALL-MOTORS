@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -20,6 +20,9 @@ export function LoginPage() {
   const [loginError, setLoginError] = useState<string | null>(null)
   const navigate = useNavigate()
   const { login } = useUserRole()
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', 'light')
+  }, [])
   const {
     register,
     handleSubmit,
@@ -114,7 +117,6 @@ export function LoginPage() {
               {isSubmitting ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
-
 
           <p className="mt-4 text-center text-[8px] text-slate-500">© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
         </div>

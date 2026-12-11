@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.projetos.allmotors_api.pedido.model.Pedido;
 import br.projetos.allmotors_api.pedido.service.PedidoService;
 import br.projetos.allmotors_api.usuario.model.Usuario;
 import br.projetos.allmotors_api.pedido.dto.PedidoResposta;
@@ -32,17 +31,17 @@ public class PedidoController {
     }
 
     @PostMapping("/fechar")
-    public ResponseEntity<Pedido> fechar(
+    public ResponseEntity<PedidoResposta> fechar(
             @RequestParam UUID propostaId,
             @RequestParam String formaPagamento,
             @AuthenticationPrincipal Usuario autenticado) {
-        return ResponseEntity.ok(service.fecharPedido(propostaId, formaPagamento, autenticado));
+        return ResponseEntity.ok(PedidoResposta.from(service.fecharPedido(propostaId, formaPagamento, autenticado)));
     }
 
     @PostMapping("/{pedidoId}/entrega")
-    public ResponseEntity<Pedido> confirmarEntrega(
+    public ResponseEntity<PedidoResposta> confirmarEntrega(
             @PathVariable UUID pedidoId,
             @AuthenticationPrincipal Usuario autenticado) {
-        return ResponseEntity.ok(service.confirmarEntrega(pedidoId, autenticado));
+        return ResponseEntity.ok(PedidoResposta.from(service.confirmarEntrega(pedidoId, autenticado)));
     }
 }

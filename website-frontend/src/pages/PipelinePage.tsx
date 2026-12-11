@@ -64,10 +64,10 @@ export function PipelinePage() {
         <span className="text-xs font-semibold">{clients.length} oportunidades</span>
         <div className="ml-auto flex items-center gap-2">
           <div className="ml-1 flex rounded-lg bg-elevated p-1" role="group" aria-label="Visualização do pipeline">
-            <button type="button" aria-label="Exibir como kanban" aria-pressed={view === 'kanban'} onClick={() => setView('kanban')} className={`flex h-7 w-8 items-center justify-center rounded-md ${view === 'kanban' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400 hover:text-white'}`}>
+            <button type="button" aria-label="Exibir como kanban" aria-pressed={view === 'kanban'} onClick={() => setView('kanban')} className={`flex h-7 w-8 items-center justify-center rounded-md ${view === 'kanban' ? 'border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300' : 'text-slate-400 hover:text-slate-700'}`}>
               <LayoutGrid className="h-3.5 w-3.5" />
             </button>
-            <button type="button" aria-label="Exibir como lista" aria-pressed={view === 'list'} onClick={() => setView('list')} className={`flex h-7 w-8 items-center justify-center rounded-md ${view === 'list' ? 'bg-[#12305B] text-[#8AB9FF]' : 'text-slate-400 hover:text-white'}`}>
+            <button type="button" aria-label="Exibir como lista" aria-pressed={view === 'list'} onClick={() => setView('list')} className={`flex h-7 w-8 items-center justify-center rounded-md ${view === 'list' ? 'border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300' : 'text-slate-400 hover:text-slate-700'}`}>
               <List className="h-4 w-4" />
             </button>
           </div>
@@ -166,7 +166,7 @@ function StageSelect({ value, disabled, onChange }: { value: EtapaFunil; disable
   })
 
   return (
-    <select aria-label="Etapa do funil" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value as EtapaFunil)} className="mt-2 w-full rounded-md border border-[#344258] bg-[#142E4A] px-2 py-1.5 text-[9px] text-[#CFE1FF] disabled:opacity-60">
+    <select aria-label="Etapa do funil" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value as EtapaFunil)} className="mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[9px] text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
       {availableStages.map((stage) => <option key={stage.id} value={stage.id}>{stageTitles[stage.id]}</option>)}
     </select>
   )

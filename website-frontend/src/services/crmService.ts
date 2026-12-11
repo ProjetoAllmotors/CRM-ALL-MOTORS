@@ -18,6 +18,7 @@ export interface ClienteDTO {
   email?: string | null
   cpfCnpj?: string | null
   bancoPreferencia?: string | null
+  dataNascimento?: string | null
   cidade?: string | null
   origemLead: string
   etapaFunil: EtapaFunil
@@ -33,6 +34,7 @@ export interface NovoClientePayload {
   email?: string
   cpfCnpj?: string
   bancoPreferencia?: string
+  dataNascimento?: string
   cidade?: string
   origemLead: string
   etapaFunil?: EtapaFunil
@@ -146,6 +148,26 @@ export interface NovoFollowupPayload {
   agendadoPara: string
 }
 
+export interface EncerramentoLeadDTO {
+  id: string
+  clienteId: string | null
+  clienteNome: string
+  etapaFunil: EtapaFunil
+  motivo: string
+  justificativa: string
+  vendedorId: number
+  vendedorNome: string
+  criadoEm: string
+}
+
+export interface NovoEncerramentoPayload {
+  clienteId?: string
+  clienteNome: string
+  etapaFunil?: EtapaFunil
+  motivo: string
+  justificativa: string
+}
+
 export const crmQueryKeys = {
   clientes: ['crm', 'clientes'] as const,
   catalogo: ['crm', 'catalogo'] as const,
@@ -153,6 +175,7 @@ export const crmQueryKeys = {
   propostas: ['crm', 'propostas'] as const,
   dashboard: ['crm', 'dashboard'] as const,
   followups: ['crm', 'followups'] as const,
+  encerramentos: ['crm', 'encerramentos'] as const,
 }
 
 export const crmService = {
@@ -216,4 +239,16 @@ export const crmService = {
     apiFetch<FollowupDTO>(`/followups/${encodeURIComponent(followupId)}/concluir`, {
       method: 'PATCH',
     }),
+
+  listarEncerramentos: () =>
+    apiFetch<EncerramentoLeadDTO[]>('/encerramentos'),
+
+  registrarEncerramento: (payload: NovoEncerramentoPayload) =>
+    apiFetch<EncerramentoLeadDTO>('/encerramentos', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listarAniversariantes: () =>
+    apiFetch<ClienteDTO[]>('/clientes/aniversariantes'),
 }

@@ -175,8 +175,8 @@ export function SimulatorDialog({ onClose, initialVehicleId }: SimulatorDialogPr
         {successMessage && <p role="status" className="text-[10px] text-emerald-300">{successMessage}</p>}
         <p className="text-[8px] leading-relaxed text-slate-500">Estimativa demonstrativa de consumo; o resultado real varia conforme percurso, tarifa, combustível e condições de uso.</p>
         <div className="flex gap-3">
-          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-200 bg-slate-100 text-xs text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Fechar</button>
-          <button type="submit" disabled={saving || clients.length === 0 || products.length === 0} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
+          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-300 bg-white text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Fechar</button>
+          <button type="submit" disabled={saving || clients.length === 0 || products.length === 0} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
             {saving ? 'Salvando...' : successMessage ? 'Salvar outra proposta' : 'Salvar proposta'}
           </button>
         </div>

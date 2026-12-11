@@ -1,6 +1,7 @@
 package br.projetos.allmotors_api.cliente.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -47,6 +48,9 @@ public class Cliente {
 
     @Column(name = "banco_preferencia", length = 100)
     private String bancoPreferencia;
+
+    @Column(name = "data_nascimento")
+    private LocalDate dataNascimento;
 
     @Column(length = 100)
     private String cidade;

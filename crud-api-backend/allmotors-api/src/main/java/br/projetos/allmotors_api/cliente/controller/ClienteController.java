@@ -43,6 +43,12 @@ public class ClienteController {
         return ResponseEntity.ok(clienteService.listar(autenticado));
     }
 
+    @GetMapping("/aniversariantes")
+    public ResponseEntity<List<ClienteResposta>> aniversariantes(
+            @AuthenticationPrincipal Usuario autenticado) {
+        return ResponseEntity.ok(clienteService.listarAniversariantes(autenticado));
+    }
+
     @PatchMapping("/{id}/etapa")
     public ResponseEntity<ClienteResposta> moverEtapa(
             @PathVariable UUID id,

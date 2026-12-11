@@ -84,7 +84,7 @@ export function OrdersPage() {
                 <span className="text-xs font-medium">{pedido.clienteNome}</span>
                 <span className="text-[10px] text-slate-300">{pedido.veiculoModelo}</span>
                 <span className="text-xs font-semibold">{currency.format(pedido.valorFinal)}</span>
-                <span className="justify-self-start rounded-md bg-[#12305B] px-2 py-1.5 text-[9px] text-[#8AB9FF]">{pedido.statusEntrega}</span>
+                <span className="justify-self-start rounded-md border border-blue-200 bg-blue-50 px-2 py-1.5 text-[9px] text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">{pedido.statusEntrega}</span>
               </article>
             ))}
           </div>

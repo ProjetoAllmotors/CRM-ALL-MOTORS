@@ -29,8 +29,10 @@ export class ApiError extends Error {
 }
 
 export function readStoredUser(): AuthenticatedUser | null {
-  const token = window.localStorage.getItem(AUTH_TOKEN_KEY)
-  const rawUser = window.localStorage.getItem(AUTH_USER_KEY)
+  const token = window.sessionStorage?.getItem(AUTH_TOKEN_KEY)
+    ?? window.localStorage?.getItem(AUTH_TOKEN_KEY)
+  const rawUser = window.sessionStorage?.getItem(AUTH_USER_KEY)
+    ?? window.localStorage?.getItem(AUTH_USER_KEY)
   if (!token || !rawUser) return null
 
   try {
@@ -58,14 +60,16 @@ export function readStoredUser(): AuthenticatedUser | null {
 }
 
 export function storeAuthSession(token: string, user: AuthenticatedUser) {
-  window.localStorage.setItem(AUTH_TOKEN_KEY, token)
-  window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user))
+  window.sessionStorage.setItem(AUTH_TOKEN_KEY, token)
+  window.sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user))
   window.localStorage.removeItem('crm-user-role')
 }
 
 export function clearAuthSession() {
-  window.localStorage.removeItem(AUTH_TOKEN_KEY)
-  window.localStorage.removeItem(AUTH_USER_KEY)
+  window.sessionStorage?.removeItem(AUTH_TOKEN_KEY)
+  window.sessionStorage?.removeItem(AUTH_USER_KEY)
+  window.localStorage?.removeItem(AUTH_TOKEN_KEY)
+  window.localStorage?.removeItem(AUTH_USER_KEY)
   window.localStorage.removeItem('crm-user-role')
 }
 
@@ -95,7 +99,8 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     headers.set('Content-Type', 'application/json')
   }
 
-  const token = window.localStorage.getItem(AUTH_TOKEN_KEY)
+  const token = window.sessionStorage?.getItem(AUTH_TOKEN_KEY)
+    ?? window.localStorage?.getItem(AUTH_TOKEN_KEY)
   if (token && !isLoginRequest) {
     headers.set('Authorization', `Bearer ${token}`)
   }

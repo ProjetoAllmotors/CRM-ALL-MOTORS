@@ -133,7 +133,7 @@ export function CatalogPage() {
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-blue-100 px-3 py-1 text-[9px] font-semibold text-blue-700 dark:bg-[#12305B] dark:text-[#8AB9FF]">{selectedModel.categoria}</span>
-            <span className={`rounded-full px-3 py-1 text-[9px] font-semibold ${selectedModel.estoqueDisponivel > 0 ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'}`}>
+            <span className={`rounded-full border px-3 py-1 text-[9px] font-semibold ${selectedModel.estoqueDisponivel > 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300'}`}>
               {selectedModel.estoqueDisponivel > 0 ? `${selectedModel.estoqueDisponivel} em estoque` : 'Sem estoque'}
             </span>
           </div>
@@ -168,7 +168,7 @@ export function CatalogPage() {
                 setDialogVehicle({ type: 'simulator', vehicleId: selectedModel.id })
                 setSelectedModel(null)
               }}
-              className="h-10 flex-1 rounded-md bg-raised text-xs font-semibold hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-10 flex-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               Simular Proposta
             </button>

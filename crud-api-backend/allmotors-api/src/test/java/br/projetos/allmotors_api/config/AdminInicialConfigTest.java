@@ -53,7 +53,7 @@ class AdminInicialConfigTest {
         var captor = org.mockito.ArgumentCaptor.forClass(Usuario.class);
         verify(repository).save(captor.capture());
         Usuario criado = captor.getValue();
-        org.junit.jupiter.api.Assertions.assertEquals("Administrador", criado.getNome());
+        org.junit.jupiter.api.Assertions.assertEquals("Marina Costa", criado.getNome());
         org.junit.jupiter.api.Assertions.assertEquals("admin@allmotors.com.br", criado.getEmail());
         org.junit.jupiter.api.Assertions.assertEquals("hash-novo", criado.getSenhaHash());
         org.junit.jupiter.api.Assertions.assertEquals(Perfil.ADMIN, criado.getPerfil());

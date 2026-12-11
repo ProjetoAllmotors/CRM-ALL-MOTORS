@@ -72,7 +72,7 @@ export function ProposalsPage() {
                     <td className="px-5 py-4">{currency.format(proposal.valorEntrada)}</td>
                     <td className="px-5 py-4">{proposal.parcelas} × {currency.format(proposal.valorParcela)}</td>
                     <td className="px-5 py-4">{currency.format(proposal.valorTotal)}</td>
-                    <td className="px-5 py-4"><span className="rounded-md bg-[#172B49] px-2 py-1 text-[10px] text-[#CFE1FF]">{statuses[proposal.status]}</span></td>
+                    <td className="px-5 py-4"><span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">{statuses[proposal.status]}</span></td>
                   </tr>
                 ))}
               </tbody>

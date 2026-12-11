@@ -17,6 +17,7 @@ const leadSchema = z.object({
     'Informe um CPF com 11 dígitos',
   ),
   bancoPreferencia: z.string().trim().optional(),
+  birthDate: z.string().trim().optional(),
   city: z.string().trim().min(2, 'Informe a cidade e o estado'),
 })
 
@@ -48,7 +49,7 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
   const queryClient = useQueryClient()
   const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
-    defaultValues: { name: '', phone: '', email: '', cpfCnpj: '', bancoPreferencia: '', city: '' },
+    defaultValues: { name: '', phone: '', email: '', cpfCnpj: '', bancoPreferencia: '', birthDate: '', city: '' },
   })
 
   async function submit(values: LeadFormValues) {
@@ -59,6 +60,7 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
         email: values.email || undefined,
         cpfCnpj: values.cpfCnpj?.replace(/\D/g, '') || undefined,
         bancoPreferencia: values.bancoPreferencia || undefined,
+        dataNascimento: values.birthDate || undefined,
         cidade: values.city,
         origemLead: 'SITE',
         etapaFunil: initialStage,
@@ -111,13 +113,16 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
         <Field label="Banco preferencial (opcional)" error={errors.bancoPreferencia?.message}>
           <input {...register('bancoPreferencia')} placeholder="Ex.: Banco do Brasil" className="field-control" />
         </Field>
+        <Field label="Data de nascimento (opcional)">
+          <input {...register('birthDate')} type="date" className="field-control" />
+        </Field>
         <Field label="Cidade e UF" error={errors.city?.message}>
           <input {...register('city')} placeholder="Ex.: Recife, PE" className="field-control" />
         </Field>
         {errors.root?.serverError && <p role="alert" className="text-[10px] text-rose-300">{errors.root.serverError.message}</p>}
         <div className="flex gap-3 pt-1">
-          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-200 bg-slate-100 text-xs text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-          <button type="submit" disabled={isSubmitting} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold hover:bg-brand-700 disabled:opacity-60">
+          <button type="button" onClick={onClose} className="h-10 flex-1 rounded-md border border-slate-300 bg-white text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
+          <button type="submit" disabled={isSubmitting} className="h-10 flex-1 rounded-md bg-brand-500 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
             {isSubmitting ? 'Salvando...' : 'Criar Lead'}
           </button>
         </div>

@@ -18,7 +18,7 @@ export function SuccessDialog(props: SuccessDialogProps) {
         <p className="mt-1 text-[10px] text-slate-400">
           {isLead ? 'A oportunidade foi adicionada à etapa Novo Lead.' : 'O horário foi reservado na agenda da loja.'}
         </p>
-        <div className="mt-5 w-full rounded-lg border border-border bg-raised p-4 text-left">
+        <div className="mt-5 w-full rounded-lg border border-slate-200 bg-slate-50 p-4 text-left dark:border-slate-700 dark:bg-slate-900">
           {isLead ? (
             <LeadSummary details={props.details} />
           ) : (

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,7 @@ import br.projetos.allmotors_api.catalogo.repository.CatalogoVeiculoRepository;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
 import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
+import br.projetos.allmotors_api.common.exception.ConflitoException;
 import br.projetos.allmotors_api.common.exception.RegraNegocioException;
 import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.proposta.dto.PropostaRequest;
@@ -87,6 +89,25 @@ public class PropostaService {
         return propostas.stream()
                 .map(PropostaResposta::from)
                 .toList();
+    }
+
+    @Transactional
+    public PropostaResposta atualizarStatus(UUID id, PropostaStatus status, Usuario autenticado) {
+        var proposta = propostaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Proposta não encontrada."));
+        if (autenticado.getPerfil() != Perfil.ADMIN
+                && !proposta.getVendedor().getId().equals(autenticado.getId())) {
+            throw new RecursoNaoEncontradoException("Proposta não encontrada.");
+        }
+        if (proposta.getStatus() == PropostaStatus.CONVERTIDA) {
+            throw new ConflitoException("Proposta convertida não pode alterar o status.");
+        }
+        if (status == PropostaStatus.CONVERTIDA) {
+            throw new ConflitoException("Use o fechamento de pedido para converter uma proposta.");
+        }
+        proposta.setStatus(status);
+        propostaRepository.save(proposta);
+        return PropostaResposta.from(proposta);
     }
 
     BigDecimal calcularTabelaPrice(BigDecimal principal, BigDecimal taxa, int parcelas) {

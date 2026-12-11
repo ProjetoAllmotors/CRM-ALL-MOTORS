@@ -14,6 +14,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
 
     List<Cliente> findAllByVendedor_Id(Long vendedorId);
 
+    List<Cliente> findAllByDataNascimentoNotNull();
+
     long countByEtapaFunil(EtapaFunil etapaFunil);
 
     long countByVendedor_Id(Long vendedorId);

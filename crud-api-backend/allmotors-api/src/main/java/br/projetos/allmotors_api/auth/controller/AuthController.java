@@ -34,7 +34,7 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest) {
         String email = request.email().trim().toLowerCase(java.util.Locale.ROOT);
-        String ip = httpRequest.getRemoteAddr();
+        String ip = obterIpCliente(httpRequest);
         String chaveEmail = "email:" + email;
         String chaveComposta = "login:" + ip + ":" + email;
         rateLimiter.verificarBloqueio(chaveEmail, chaveComposta);
@@ -52,5 +52,13 @@ public class AuthController {
 
         String token = jwtService.gerarToken(usuario.get());
         return ResponseEntity.ok(new LoginResponse(token, "Bearer", UsuarioResposta.from(usuario.get())));
+    }
+
+    private String obterIpCliente(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

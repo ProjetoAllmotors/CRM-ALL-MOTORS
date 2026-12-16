@@ -1,12 +1,13 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { Eye, EyeOff } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { z } from 'zod'
+import { loginRequest } from '../auth/authService'
 import { useUserRole } from '../auth/userRoleStore'
 import { ApiError } from '../services/api'
-import { loginRequest } from '../auth/authService'
+import { asset } from '../utils/asset'
 
 const loginSchema = z.object({
   email: z.string().email('Informe um e-mail válido'),
@@ -58,8 +59,7 @@ export function LoginPage() {
       <section className="hidden min-h-screen items-center justify-center bg-white lg:flex">
         <div className="text-center">
           <img
-            src="/aima-motors-logo.png"
-            alt="AIMA Motors Brasil"
+          src={asset('aima-motors-logo.png')}            alt="AIMA Motors Brasil"
             className="mx-auto h-[220px] w-[220px] rounded-full object-cover"
           />
           <p className="mt-4 font-heading text-xs font-semibold tracking-[0.22em] text-slate-200">ALL MOTORS</p>

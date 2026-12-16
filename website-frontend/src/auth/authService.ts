@@ -1,4 +1,5 @@
 import {
+  IS_DEMO_MODE,
   apiFetch,
   clearAuthSession,
   readStoredUser,
@@ -21,7 +22,11 @@ export async function loginRequest(email: string, senha: string): Promise<Usuari
 
 export function logout(): void {
   clearAuthSession()
-  window.location.href = '/login'
+  if (IS_DEMO_MODE) {
+    window.location.hash = '#/login'
+    return
+  }
+  window.location.href = `${import.meta.env.BASE_URL}login`
 }
 
 export function getUsuarioAtual(): UsuarioLogado | null {

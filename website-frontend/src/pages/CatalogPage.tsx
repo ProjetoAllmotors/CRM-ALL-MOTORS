@@ -1,13 +1,14 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { QuickActionButtons } from '../components/features/QuickActionButtons'
-import { useQuickActions } from '../components/features/useQuickActions'
-import { ApiError } from '../services/api'
-import { crmQueryKeys, crmService } from '../services/crmService'
+import { useState } from 'react'
 import { ModalShell } from '../components/features/ModalShell'
+import { QuickActionButtons } from '../components/features/QuickActionButtons'
 import { SimulatorDialog } from '../components/features/SimulatorDialog'
 import { TestRideDialog } from '../components/features/TestRideDialog'
+import { useQuickActions } from '../components/features/useQuickActions'
+import { ApiError } from '../services/api'
 import type { CatalogoVeiculoDTO } from '../services/crmService'
+import { crmQueryKeys, crmService } from '../services/crmService'
+import { asset } from '../utils/asset'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -46,7 +47,7 @@ export function CatalogPage() {
         <>
           {featuredModel && (
             <section className="mt-7 grid gap-5 rounded-xl bg-elevated p-5 sm:grid-cols-[148px_minmax(0,1fr)_215px] sm:items-center">
-              <img src="/images/aima-k1-may.png" alt="" className="h-40 w-full rounded-md object-cover sm:h-[148px]" />
+              <img src={asset('images/aima-k1-may.png')} alt="" className="h-40 w-full rounded-md object-cover sm:h-[148px]" />
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-[#66A5FF]">Destaque do catálogo</p>
                 <h2 className="mt-2 font-heading text-2xl font-semibold">{featuredModel.modelo}</h2>

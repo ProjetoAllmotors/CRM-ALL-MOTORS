@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Check, ImagePlus, Save } from 'lucide-react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { asset } from '../utils/asset'
 
 export function StoreSettingsPage() {
-  const [logo, setLogo] = useState('/aima-motors-logo.png')
-  const [notice, setNotice] = useState('')
+const [logo, setLogo] = useState(asset('aima-motors-logo.png'))
+const [notice, setNotice] = useState('')
 
   function handleLogo(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]

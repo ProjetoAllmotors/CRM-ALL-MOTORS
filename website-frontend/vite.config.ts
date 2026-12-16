@@ -7,4 +7,5 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 600,
   },
+  base: process.env.VITE_BASE ?? '/',
 })

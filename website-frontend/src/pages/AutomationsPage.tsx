@@ -179,16 +179,8 @@ export function AutomationsPage() {
                   aria-checked={rule.active}
                   aria-label={`${rule.active ? "Desativar" : "Ativar"} automação: ${rule.name}`}
                   onClick={() => toggleRule(rule.id)}
-                  className={`inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                    rule.active ? "bg-brand-500" : "bg-slate-600"
-                  }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out ${
-                      rule.active ? "translate-x-4" : "translate-x-0"
-                    }`}
-                  />
+                  <span aria-hidden="true" />
                 </button>
               </div>
             ))}

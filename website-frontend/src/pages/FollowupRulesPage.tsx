@@ -42,7 +42,7 @@ export function FollowupRulesPage() {
           </div>
           <label className="mt-5 flex items-center justify-between rounded-lg bg-raised p-3 text-[10px] text-slate-300">
             <span><strong className="block text-xs">Encerramento automático</strong><span className="mt-1 block text-[8px] text-slate-400">Evite oportunidades sem resposta serem finalizadas por encerramento automático.</span></span>
-            <button type="button" role="switch" aria-checked={enabled} onClick={() => setEnabled((value) => !value)} className={`flex h-5 w-9 items-center rounded-full p-0.5 ${enabled ? 'bg-emerald-500' : 'bg-slate-600'}`}><span className={`h-4 w-4 rounded-full bg-white transition-transform ${enabled ? 'translate-x-4' : ''}`} /></button>
+            <button type="button" role="switch" aria-checked={enabled} onClick={() => setEnabled((value) => !value)}><span aria-hidden="true" /></button>
           </label>
         </article>
 

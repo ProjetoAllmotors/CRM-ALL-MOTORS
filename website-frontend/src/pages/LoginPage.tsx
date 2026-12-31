@@ -55,26 +55,26 @@ export function LoginPage() {
   }
 
   return (
-    <main className="relative grid min-h-screen bg-[#F8FAFC] text-slate-900 lg:grid-cols-2">
-      <section className="hidden min-h-screen items-center justify-center bg-white lg:flex">
+    <main className="relative grid min-h-screen bg-canvas text-ink lg:grid-cols-2">
+      <section className="hidden min-h-screen items-center justify-center bg-sidebar text-white lg:flex">
         <div className="text-center">
           <img
           src={asset('aima-motors-logo.png')}            alt="AIMA Motors Brasil"
             className="mx-auto h-[220px] w-[220px] rounded-full object-cover"
           />
-          <p className="mt-4 font-heading text-xs font-semibold tracking-[0.22em] text-slate-200">ALL MOTORS</p>
-          <p className="mt-2 text-[9px] tracking-[0.28em] text-[#66A5FF]">BRASIL</p>
+          <p className="mt-4 font-heading text-xs font-semibold tracking-[0.22em] text-white">ALL MOTORS</p>
+          <p className="mt-2 text-[9px] tracking-[0.28em] text-white/75">BRASIL</p>
         </div>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-6 py-8">
-        <div className="w-full max-w-[360px]">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#3978CF]">Gestão comercial</p>
-          <h1 className="mt-1 font-heading text-[24px] font-bold text-[#102E61]">Acesso ao CRM</h1>
-          <p className="mt-1 text-[10px] text-slate-600">Acompanhe clientes, oportunidades e resultados.</p>
+      <section className="flex min-h-screen items-center justify-center bg-canvas px-6 py-8">
+        <div className="w-full max-w-[360px] rounded-xl bg-card p-7 shadow-card">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-pri">Gestão comercial</p>
+          <h1 className="mt-1 font-heading text-[24px] font-bold text-ink">Acesso ao CRM</h1>
+          <p className="mt-1 text-[10px] text-mute">Acompanhe clientes, oportunidades e resultados.</p>
           <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3" noValidate>
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-[9px] font-semibold text-slate-700">E-mail profissional</label>
+              <label htmlFor="email" className="mb-1.5 block text-[9px] font-semibold text-ink">E-mail profissional</label>
               <input
                 id="email"
                 type="email"
@@ -85,7 +85,7 @@ export function LoginPage() {
               {errors.email && <p className="mt-1 text-[10px] text-rose-300">{errors.email.message}</p>}
             </div>
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-[9px] font-semibold text-slate-700">Senha</label>
+              <label htmlFor="password" className="mb-1.5 block text-[9px] font-semibold text-ink">Senha</label>
               <div className="relative">
                 <input
                   id="password"
@@ -107,18 +107,18 @@ export function LoginPage() {
             </div>
             {loginError && <p role="alert" className="rounded-md bg-rose-950/60 px-3 py-2 text-[10px] text-rose-200">{loginError}</p>}
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-[9px] text-slate-600">
+              <label className="flex items-center gap-1.5 text-[9px] text-mute">
                 <input type="checkbox" className="h-3 w-3 rounded border-[#26354D] accent-brand-500" />
                 Lembrar de mim
               </label>
-              <Link to="/recuperar-senha" className="text-[9px] text-[#66A5FF] hover:text-brand-100">Esqueci minha senha</Link>
+              <Link to="/recuperar-senha" className="text-[9px] text-pri hover:text-brand-700">Esqueci minha senha</Link>
             </div>
             <button type="submit" disabled={isSubmitting} className="h-9 w-full rounded-md bg-brand-500 text-[10px] font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
               {isSubmitting ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
 
-          <p className="mt-4 text-center text-[8px] text-slate-500">© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
+          <p className="mt-4 text-center text-[8px] text-mute">© 2026 ALL MOTORS Brasil. Todos os direitos reservados.</p>
         </div>
       </section>
     </main>

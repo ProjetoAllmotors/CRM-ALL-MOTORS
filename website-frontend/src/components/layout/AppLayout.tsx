@@ -41,9 +41,9 @@ export function AppLayout() {
 
   return (
     <DateFilterContext.Provider value={{ selectedDate }}>
-    <div data-theme={theme} className="app-shell min-h-screen bg-canvas text-slate-50 lg:flex">
+    <div data-theme={theme} className="app-shell min-h-screen bg-canvas text-ink lg:flex">
       {sidebarVisible && (
-        <aside id="desktop-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-56 overflow-y-auto border-r border-border bg-elevated px-2.5 py-4 lg:flex lg:flex-col">
+        <aside id="desktop-sidebar" className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-[248px] overflow-y-auto border-r border-white/15 bg-sidebar px-3 py-4 text-white lg:flex lg:flex-col">
           <SidebarContent />
         </aside>
       )}
@@ -56,11 +56,11 @@ export function AppLayout() {
             className="absolute inset-0 bg-black/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative flex h-full w-72 flex-col overflow-y-auto border-r border-border bg-elevated px-2.5 py-4">
+          <aside className="app-sidebar relative flex h-full w-[248px] flex-col overflow-y-auto border-r border-white/15 bg-sidebar px-3 py-4 text-white">
             <button
               type="button"
               aria-label="Fechar menu"
-              className="absolute right-3 top-3 rounded-lg p-2 text-slate-300 hover:bg-raised"
+              className="absolute right-3 top-3 rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white"
               onClick={() => setMobileOpen(false)}
             >
               <X className="h-5 w-5" />
@@ -70,8 +70,8 @@ export function AppLayout() {
         </div>
       )}
 
-      <div className={`min-w-0 flex-1 ${sidebarVisible ? 'lg:ml-56' : 'lg:ml-0'}`}>
-        <header className="sticky top-0 z-20 flex min-h-20 flex-wrap items-center gap-3 border-b border-border bg-elevated px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-7">
+      <div className={`min-w-0 flex-1 ${sidebarVisible ? 'lg:ml-[248px]' : 'lg:ml-0'}`}>
+        <header className="sticky top-0 z-20 flex min-h-20 flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-7">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -79,27 +79,27 @@ export function AppLayout() {
             aria-controls="desktop-sidebar"
             aria-expanded={sidebarVisible}
             title={sidebarVisible ? 'Esconder menu lateral' : 'Mostrar menu lateral'}
-            className="hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-raised text-slate-300 hover:bg-slate-700 hover:text-white lg:flex"
+            className="hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-soft text-mute hover:bg-slate-100 hover:text-ink lg:flex"
           >
             {sidebarVisible ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
           </button>
           <button
             type="button"
             aria-label="Abrir menu"
-            className="rounded-lg p-2 text-slate-300 hover:bg-raised lg:hidden"
+            className="rounded-lg p-2 text-mute hover:bg-soft lg:hidden"
             onClick={() => setMobileOpen(true)}
           >
             <Menu className="h-5 w-5" />
           </button>
-          <button type="button" onClick={openRegionFilter} className="flex h-[38px] max-w-40 shrink-0 items-center gap-2 rounded-lg bg-raised px-3 text-xs text-slate-100 hover:bg-slate-700">
+          <button type="button" onClick={openRegionFilter} className="flex h-[38px] max-w-40 shrink-0 items-center gap-2 rounded-lg bg-soft px-3 text-xs text-ink hover:bg-slate-100">
             <span className="truncate">{region}</span> <ChevronDown className="h-3 w-3 shrink-0" />
           </button>
-          <button type="button" onClick={openGlobalSearch} aria-label="Abrir busca global" className="flex h-[38px] min-w-40 max-w-md flex-1 items-center gap-2 rounded-lg bg-raised px-3 text-left text-slate-300 transition-colors hover:bg-slate-700">
-            <span aria-hidden="true" className="flex-1 text-xs text-slate-400">Buscar cliente, VIN ou modelo</span>
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+          <button type="button" onClick={openGlobalSearch} aria-label="Abrir busca global" className="flex h-[38px] min-w-40 max-w-md flex-1 items-center gap-2 rounded-lg bg-soft px-3 text-left text-mute transition-colors hover:bg-slate-100">
+            <span aria-hidden="true" className="flex-1 text-xs text-mute">Buscar cliente, VIN ou modelo</span>
+            <Search className="h-4 w-4 shrink-0 text-mute" />
           </button>
-          <label className="relative flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-raised px-2.5 text-xs text-slate-300" title="Filtrar por data">
-            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <label className="relative flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-soft px-2.5 text-xs text-mute" title="Filtrar por data">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-mute" />
             <span className="sr-only">Filtrar por data</span>
             <input
               type="date"
@@ -110,7 +110,7 @@ export function AppLayout() {
                 window.localStorage.setItem('crm-selected-date', event.target.value)
               }}
               style={{ colorScheme: theme }}
-              className="w-[116px] bg-transparent text-[10px] text-slate-300 focus:outline-none"
+              className="w-[116px] bg-transparent text-[10px] text-ink focus:outline-none"
             />
           </label>
           <div className="ml-auto flex items-center gap-2">
@@ -118,16 +118,16 @@ export function AppLayout() {
               type="button"
               onClick={() => navigate('/agenda-follow-ups')}
               aria-label="Abrir agenda de follow-ups"
-              className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-raised text-slate-300 hover:bg-slate-700 hover:text-white"
+              className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-soft text-ink hover:bg-slate-100"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E53935] px-1 text-[8px] font-bold text-white">5</span>
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[8px] font-bold text-ink">5</span>
             </button>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Ativar tema ${theme === 'dark' ? 'claro' : 'escuro'}`}
-              className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-raised px-2.5 text-[10px] text-slate-200 hover:bg-slate-700"
+              className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-soft px-2.5 text-[10px] text-ink hover:bg-slate-100"
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
@@ -135,13 +135,13 @@ export function AppLayout() {
             <button
               type="button"
               onClick={logoutSession}
-              className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-raised px-2.5 text-[10px] text-slate-200 hover:bg-slate-700"
+              className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-soft px-2.5 text-[10px] text-ink hover:bg-slate-100"
             >
               <LogOut className="h-3.5 w-3.5" />Sair
             </button>
             <div className="hidden sm:block">
-              <p className="text-xs font-semibold text-slate-100">{userName}</p>
-              <p className="mt-1 text-[10px] text-slate-400">{role === 'admin' ? 'Administrador' : 'Vendedor'}</p>
+              <p className="text-xs font-semibold text-ink">{userName}</p>
+              <p className="mt-1 text-[10px] text-mute">{role === 'admin' ? 'Administrador' : 'Vendedor'}</p>
             </div>
             <span className="ml-2 h-2 w-2 rounded-full bg-success" aria-label="Status conectado" />
           </div>
@@ -186,10 +186,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <NavLink to="/dashboard" onClick={onNavigate} className="mb-5 block px-2.5">
-        <span className="block font-heading text-[18px] font-bold tracking-tight">ALL MOTORS</span>
-        <span className="mt-1 block text-[9px] tracking-wide text-slate-400">BRASIL&nbsp;&nbsp; / &nbsp;&nbsp;CRM 360°</span>
+        <span className="block font-heading text-[18px] font-bold tracking-tight text-white">ALL MOTORS</span>
+        <span className="mt-1 block text-[9px] tracking-wide text-white/70">BRASIL&nbsp;&nbsp; / &nbsp;&nbsp;CRM 360°</span>
       </NavLink>
-      <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">Área de trabalho</div>
+      <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-white/70">Área de trabalho</div>
       <nav aria-label="Navegação principal" className="space-y-0.5">
         {commonItems.map(({ label, to, icon: Icon }) => (
           <NavLink
@@ -198,7 +198,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
-                isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'
+                isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'
               }`
             }
           >
@@ -214,7 +214,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
-                isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'
+                isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'
               }`
             }
           >
@@ -225,14 +225,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       )}
       {role === 'admin' && (
         <div className="mt-3 border-t border-border pt-3">
-          <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400">Administração</div>
+          <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-white/70">Administração</div>
           <nav aria-label="Navegação administrativa" className="space-y-0.5">
             {adminItems.map(({ label, to, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 onClick={onNavigate}
-                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'}`}
+                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
@@ -242,7 +242,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <NavLink
                 to={settingsItem.to}
                 onClick={onNavigate}
-                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-slate-400 hover:bg-raised hover:text-slate-100'}`}
+                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
               >
                 <SettingsIcon className="h-4 w-4 shrink-0" />
                 <span>{settingsItem.label}</span>

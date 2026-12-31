@@ -80,7 +80,7 @@ export function DashboardPage() {
               <span className="text-slate-400">{metric.note}</span>
             </div>
             <p className="mt-3 truncate text-[10px] text-slate-400">{metric.detail}</p>
-            <div className="mt-3 h-1 rounded-full bg-[#202B3D]">
+            <div className="mt-3 h-1 rounded-full bg-soft">
               <div className="h-full rounded-full bg-brand-500" style={{ width: `${metric.progress}%` }} />
             </div>
           </article>
@@ -101,15 +101,15 @@ export function DashboardPage() {
               <AreaChart data={visibleRevenue} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
                 <defs>
                   <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0066FF" stopOpacity={0.14} />
-                    <stop offset="100%" stopColor="#0066FF" stopOpacity={0.01} />
+                    <stop offset="0%" stopColor="var(--pri)" stopOpacity={0.14} />
+                    <stop offset="100%" stopColor="var(--pri)" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#26354D" vertical={false} />
-                <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fill: '#94A3B8', fontSize: 9 }} interval={3} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fill: '#94A3B8', fontSize: 9 }} tickFormatter={(value: number) => `${value} mil`} />
-                <Tooltip contentStyle={{ background: '#1E2A3D', border: '1px solid #334155', borderRadius: 8, color: '#F8FAFC', fontSize: 11 }} />
-                <Area type="linear" dataKey="value" stroke="#0066FF" strokeWidth={2.5} fill="url(#revenueFill)" />
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fill: 'var(--mute)', fontSize: 12 }} interval={3} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--mute)', fontSize: 12 }} tickFormatter={(value: number) => `${value} mil`} />
+                <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 18, color: 'var(--ink)', fontSize: 14 }} />
+                <Area type="linear" dataKey="value" stroke="var(--pri)" strokeWidth={2.5} fill="url(#revenueFill)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -122,7 +122,7 @@ export function DashboardPage() {
             {(role === 'admin' ? states : states.map((state, index) => ({ ...state, value: index === 0 ? 4 : index === 1 ? 1 : 0, share: index === 0 ? '80%' : index === 1 ? '20%' : '0%' }))).map((state) => (
               <div key={state.name} className="flex items-center gap-3 text-xs">
                 <span className="w-7 font-semibold">{state.name}</span>
-                <div className="h-2 flex-1 rounded-full bg-[#202B3D]">
+                <div className="h-2 flex-1 rounded-full bg-soft">
                   <div className="h-full rounded-full bg-brand-500" style={{ width: `${state.value / 22 * 100}%`, opacity: state.name === 'PE' ? 1 : 0.7 }} />
                 </div>
                 <span className="w-10 text-right text-slate-400">{state.value} · {state.share}</span>
@@ -136,7 +136,7 @@ export function DashboardPage() {
         <article className="rounded-xl bg-elevated p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold">{role === 'admin' ? 'Próximas ações da rede' : 'Suas próximas ações'}</h2>
-            <button className="flex items-center gap-1 text-[11px] text-[#66A5FF] hover:text-white">Ver agenda <ChevronRight className="h-3 w-3" /></button>
+            <button className="flex items-center gap-1 text-[11px] text-pri hover:text-ink">Ver agenda <ChevronRight className="h-3 w-3" /></button>
           </div>
           <div className="divide-y divide-border">
             {visibleActions.map((action) => (

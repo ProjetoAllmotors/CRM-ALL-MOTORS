@@ -105,7 +105,7 @@ export function CatalogPage() {
                           setSelectedModel(model)
                         }
                       }}
-                      className="cursor-pointer text-[10px] even:bg-[#152238] transition-colors hover:bg-white/5"
+                      className="cursor-pointer text-[10px] even:bg-soft transition-colors hover:bg-white/5"
                     >
                       <td className="rounded-l px-3 py-3 font-medium">{model.modelo}</td>
                       <td className="px-3 py-3">{model.categoria}</td>

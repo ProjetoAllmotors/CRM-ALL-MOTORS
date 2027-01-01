@@ -2,5 +2,10 @@ package br.projetos.allmotors_api.perfil;
 
 public enum Perfil {
     ADMIN,
-    FUNCIONARIO
+    GERENTE,
+    CONSULTOR,
+    TECNICO,
+    ADMINISTRATIVO,
+    MARKETING,
+    PENDENTE
 }

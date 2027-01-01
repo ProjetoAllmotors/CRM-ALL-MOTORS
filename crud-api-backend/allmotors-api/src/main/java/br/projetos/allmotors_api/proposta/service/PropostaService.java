@@ -4,18 +4,20 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.projetos.allmotors_api.catalogo.repository.CatalogoVeiculoRepository;
+import br.projetos.allmotors_api.atividade.TipoAtividade;
+import br.projetos.allmotors_api.atividade.service.AtividadeEventPublisher;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
 import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
 import br.projetos.allmotors_api.common.exception.ConflitoException;
 import br.projetos.allmotors_api.common.exception.RegraNegocioException;
-import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.proposta.dto.PropostaRequest;
 import br.projetos.allmotors_api.proposta.dto.PropostaResposta;
 import br.projetos.allmotors_api.proposta.model.Proposta;
@@ -33,12 +35,13 @@ public class PropostaService {
     private final ClienteRepository clienteRepository;
     private final CatalogoVeiculoRepository veiculoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AtividadeEventPublisher atividadeEventPublisher;
 
     @Transactional
     public PropostaResposta gerarProposta(PropostaRequest request, Usuario autenticado) {
         var cliente = clienteRepository.findById(request.clienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado."));
-        if (autenticado.getPerfil() != Perfil.ADMIN
+        if (autenticado.isSomenteProprios()
                 && (cliente.getVendedor() == null
                         || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
             throw new RecursoNaoEncontradoException("Cliente não encontrado.");
@@ -54,7 +57,7 @@ public class PropostaService {
         }
 
         Usuario vendedor = autenticado;
-        if (autenticado.getPerfil() == Perfil.ADMIN && cliente.getVendedor() != null) {
+        if (!autenticado.isSomenteProprios() && cliente.getVendedor() != null) {
             vendedor = cliente.getVendedor();
         }
         vendedor = usuarioRepository.findById(vendedor.getId())
@@ -78,14 +81,19 @@ public class PropostaService {
         proposta.setValorParcela(valorParcela);
         proposta.setValorTotal(valorTotal);
         proposta.setStatus(PropostaStatus.EM_ANALISE);
-        return PropostaResposta.from(propostaRepository.save(proposta));
+        Proposta salva = propostaRepository.save(proposta);
+        atividadeEventPublisher.publicar(
+                autenticado, cliente.getId(), TipoAtividade.PROPOSTA_CRIADA,
+                "PROPOSTA", salva.getId().toString(), "Proposta criada.",
+                Map.of("status", salva.getStatus().name()));
+        return PropostaResposta.from(salva);
     }
 
     @Transactional(readOnly = true)
     public List<PropostaResposta> listar(Usuario autenticado) {
-        var propostas = autenticado.getPerfil() == Perfil.ADMIN
-                ? propostaRepository.findAllByOrderByCriadoEmDesc()
-                : propostaRepository.findAllByVendedor_IdOrderByCriadoEmDesc(autenticado.getId());
+        var propostas = autenticado.isSomenteProprios()
+                ? propostaRepository.findAllByVendedor_IdOrderByCriadoEmDesc(autenticado.getId())
+                : propostaRepository.findAllByOrderByCriadoEmDesc();
         return propostas.stream()
                 .map(PropostaResposta::from)
                 .toList();
@@ -95,7 +103,7 @@ public class PropostaService {
     public PropostaResposta atualizarStatus(UUID id, PropostaStatus status, Usuario autenticado) {
         var proposta = propostaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Proposta não encontrada."));
-        if (autenticado.getPerfil() != Perfil.ADMIN
+        if (autenticado.isSomenteProprios()
                 && !proposta.getVendedor().getId().equals(autenticado.getId())) {
             throw new RecursoNaoEncontradoException("Proposta não encontrada.");
         }
@@ -105,8 +113,18 @@ public class PropostaService {
         if (status == PropostaStatus.CONVERTIDA) {
             throw new ConflitoException("Use o fechamento de pedido para converter uma proposta.");
         }
+        PropostaStatus statusAnterior = proposta.getStatus();
         proposta.setStatus(status);
         propostaRepository.save(proposta);
+        if (statusAnterior != status) {
+            TipoAtividade tipo = status == PropostaStatus.APROVADA
+                    ? TipoAtividade.PROPOSTA_ACEITA
+                    : TipoAtividade.PROPOSTA_ATUALIZADA;
+            atividadeEventPublisher.publicar(
+                    autenticado, proposta.getCliente().getId(), tipo,
+                    "PROPOSTA", proposta.getId().toString(), "Status da proposta atualizado.",
+                    Map.of("de", statusAnterior.name(), "para", status.name()));
+        }
         return PropostaResposta.from(proposta);
     }
 

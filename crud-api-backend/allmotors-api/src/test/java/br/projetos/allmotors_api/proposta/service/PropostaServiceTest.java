@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import br.projetos.allmotors_api.catalogo.model.CatalogoVeiculo;
 import br.projetos.allmotors_api.catalogo.repository.CatalogoVeiculoRepository;
+import br.projetos.allmotors_api.atividade.service.AtividadeEventPublisher;
 import br.projetos.allmotors_api.cliente.model.Cliente;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
@@ -32,7 +33,8 @@ class PropostaServiceTest {
         CatalogoVeiculoRepository veiculoRepository = mock(CatalogoVeiculoRepository.class);
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         PropostaService service = new PropostaService(
-                propostaRepository, clienteRepository, veiculoRepository, usuarioRepository);
+                propostaRepository, clienteRepository, veiculoRepository, usuarioRepository,
+                mock(AtividadeEventPublisher.class));
         Usuario vendedor = usuario();
         Cliente cliente = new Cliente();
         cliente.setId(UUID.randomUUID());
@@ -42,7 +44,11 @@ class PropostaServiceTest {
         when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
         when(veiculoRepository.findById(veiculo.getId())).thenReturn(Optional.of(veiculo));
         when(usuarioRepository.findById(vendedor.getId())).thenReturn(Optional.of(vendedor));
-        when(propostaRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(propostaRepository.save(any())).thenAnswer(invocation -> {
+            var salva = invocation.<br.projetos.allmotors_api.proposta.model.Proposta>getArgument(0);
+            salva.setId(UUID.randomUUID());
+            return salva;
+        });
         var response = service.gerarProposta(new PropostaRequest(
                 cliente.getId(), veiculo.getId(), new BigDecimal("2000.00"), 12, new BigDecimal("0.01")),
                 vendedor);
@@ -61,7 +67,8 @@ class PropostaServiceTest {
         CatalogoVeiculoRepository veiculoRepository = mock(CatalogoVeiculoRepository.class);
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         PropostaService service = new PropostaService(
-                propostaRepository, clienteRepository, veiculoRepository, usuarioRepository);
+                propostaRepository, clienteRepository, veiculoRepository, usuarioRepository,
+                mock(AtividadeEventPublisher.class));
 
         assertEquals(new BigDecimal("2666.67"),
                 service.calcularTabelaPrice(new BigDecimal("8000"), BigDecimal.ZERO, 3));
@@ -71,7 +78,8 @@ class PropostaServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(7L);
         usuario.setNome("Vendedor");
-        usuario.setPerfil(Perfil.FUNCIONARIO);
+        usuario.setPerfil(Perfil.CONSULTOR);
+        usuario.setSomenteProprios(true);
         usuario.setAtivo(true);
         return usuario;
     }

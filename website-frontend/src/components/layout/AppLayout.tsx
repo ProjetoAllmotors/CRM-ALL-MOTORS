@@ -5,6 +5,8 @@ import { navigationItems } from '../../data/navigation'
 import { useQuickActions } from '../features/useQuickActions'
 import { useUserRole } from '../../auth/userRoleStore'
 import { DateFilterContext } from './DateFilterContext'
+import { USER_PROFILES, PROFILE_LABELS, type ProfilePermissionsDTO } from '../../auth/permissions'
+import { crmService } from '../../services/crmService'
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -19,8 +21,45 @@ export function AppLayout() {
     window.localStorage.getItem('crm-selected-date') || localDateToday()
   ))
   const { region, openRegionFilter, openGlobalSearch } = useQuickActions()
-  const { role, userName, logout: logoutSession } = useUserRole()
+  const {
+    activeProfile,
+    can,
+    isSimulating,
+    simulationProfile,
+    simulationError,
+    simulate,
+    stopSimulation,
+    usuario,
+    userName,
+    logout: logoutSession,
+  } = useUserRole()
+  const [profiles, setProfiles] = useState<ProfilePermissionsDTO[]>([])
+  const [permissionError, setPermissionError] = useState('')
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (usuario?.perfil !== 'ADMIN') {
+      setProfiles([])
+      stopSimulation()
+      return
+    }
+    let active = true
+    void crmService.listarPermissoesPerfis()
+      .then((nextProfiles) => {
+        if (active) {
+          setProfiles(nextProfiles)
+          setPermissionError('')
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPermissionError(error instanceof Error ? error.message : 'Não foi possível carregar os perfis.')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [usuario?.perfil])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -119,6 +158,7 @@ export function AppLayout() {
               onClick={() => navigate('/agenda-follow-ups')}
               aria-label="Abrir agenda de follow-ups"
               className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-soft text-ink hover:bg-slate-100"
+              hidden={!can('TAREFAS')}
             >
               <Bell className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[8px] font-bold text-ink">5</span>
@@ -139,14 +179,61 @@ export function AppLayout() {
             >
               <LogOut className="h-3.5 w-3.5" />Sair
             </button>
+            {usuario?.perfil === 'ADMIN' && (
+              <label className="flex h-[38px] items-center gap-1.5 rounded-md border border-dashed border-accent px-2 text-[10px] text-ink">
+                <span>Ver como:</span>
+                <select
+                  aria-label="Ver como perfil"
+                  value={simulationProfile ?? ''}
+                  onChange={(event) => {
+                    if (!event.target.value) {
+                      stopSimulation()
+                      return
+                    }
+                    const selected = profiles.find((profile) => profile.perfil === event.target.value)
+                    if (selected) simulate(selected.perfil, selected.permissoes, selected.somenteProprios)
+                  }}
+                  className="max-w-32 bg-transparent font-semibold outline-none"
+                >
+                  <option value="">ADMIN</option>
+                  {USER_PROFILES.filter((profile) => profile !== 'ADMIN').map((profile) => (
+                    <option key={profile} value={profile}>{PROFILE_LABELS[profile]}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="hidden sm:block">
               <p className="text-xs font-semibold text-ink">{userName}</p>
-              <p className="mt-1 text-[10px] text-mute">{role === 'admin' ? 'Administrador' : 'Vendedor'}</p>
+              <p className="mt-1 text-[10px] text-mute">{activeProfile ? PROFILE_LABELS[activeProfile] : ''}</p>
             </div>
             <span className="ml-2 h-2 w-2 rounded-full bg-success" aria-label="Status conectado" />
           </div>
         </header>
-        <main className="min-h-[calc(100vh-5rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <main
+          className="min-h-[calc(100vh-5rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-7"
+          onSubmitCapture={(event) => {
+            if (isSimulating) event.preventDefault()
+          }}
+          onChangeCapture={(event) => {
+            if (isSimulating) {
+              event.preventDefault()
+              event.stopPropagation()
+            }
+          }}
+          onClickCapture={(event) => {
+            if (isSimulating && event.target instanceof Element && event.target.closest('button')) {
+              event.preventDefault()
+              event.stopPropagation()
+            }
+          }}
+        >
+          {(isSimulating || simulationError || permissionError) && (
+            <div role={isSimulating ? 'status' : 'alert'} className="mb-4 rounded-lg border border-dashed border-accent bg-soft px-4 py-2 text-xs text-ink">
+              {isSimulating
+                ? `SIM — visualizando como ${simulationProfile ? PROFILE_LABELS[simulationProfile] : ''}. Ações de escrita estão bloqueadas.`
+                : simulationError || permissionError}
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
@@ -163,25 +250,13 @@ function localDateToday() {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { role } = useUserRole()
-  const commonRoutes = [
-    '/dashboard',
-    '/pipeline',
-    '/test-rides',
-    '/propostas',
-    '/pedidos',
-    '/pos-venda',
-    '/encerramentos',
-    '/catalogo',
-    '/omnichannel',
-    '/clientes',
-    '/automacoes',
-  ]
-  const adminRoutes = ['/usuarios', '/regras-acompanhamento']
-  const settingsItem = navigationItems.find((item) => item.to === '/configuracoes')
-  const SettingsIcon = settingsItem?.icon
-  const commonItems = navigationItems.filter((item) => commonRoutes.includes(item.to))
-  const adminItems = navigationItems.filter((item) => adminRoutes.includes(item.to))
+  const { can, activeProfile } = useUserRole()
+  const commonItems = navigationItems.filter((item) => (
+    item.module !== 'ADMIN'
+    && can(item.module)
+    && (!item.profiles || (activeProfile !== null && item.profiles.some((profile) => profile === activeProfile)))
+  ))
+  const adminItems = navigationItems.filter((item) => item.module === 'ADMIN' && can(item.module))
 
   return (
     <>
@@ -207,23 +282,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
-      {role === 'seller' && settingsItem && SettingsIcon && (
-        <nav aria-label="Configurações" className="mt-0.5 space-y-0.5">
-          <NavLink
-            to={settingsItem.to}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${
-                isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'
-              }`
-            }
-          >
-            <SettingsIcon className="h-4 w-4 shrink-0" />
-            <span>{settingsItem.label}</span>
-          </NavLink>
-        </nav>
-      )}
-      {role === 'admin' && (
+      {adminItems.length > 0 && (
         <div className="mt-3 border-t border-border pt-3">
           <div className="mb-2 px-2.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-white/70">Administração</div>
           <nav aria-label="Navegação administrativa" className="space-y-0.5">
@@ -238,16 +297,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <span>{label}</span>
               </NavLink>
             ))}
-            {settingsItem && SettingsIcon && (
-              <NavLink
-                to={settingsItem.to}
-                onClick={onNavigate}
-                className={({ isActive }) => `sidebar-link flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors ${isActive ? 'sidebar-active font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
-              >
-                <SettingsIcon className="h-4 w-4 shrink-0" />
-                <span>{settingsItem.label}</span>
-              </NavLink>
-            )}
           </nav>
         </div>
       )}

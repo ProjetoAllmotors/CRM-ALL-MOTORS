@@ -1,5 +1,6 @@
 import {
   IS_DEMO_MODE,
+  AUTH_TOKEN_KEY,
   apiFetch,
   clearAuthSession,
   readStoredUser,
@@ -17,7 +18,17 @@ export async function loginRequest(email: string, senha: string): Promise<Usuari
   })
 
   storeAuthSession(data.token, data.usuario)
-  return data.usuario
+  const usuario = await apiFetch<UsuarioLogado>('/auth/me')
+  storeAuthSession(data.token, usuario)
+  return usuario
+}
+
+export async function atualizarUsuarioAtual(): Promise<UsuarioLogado> {
+  const usuario = await apiFetch<UsuarioLogado>('/auth/me')
+  const token = window.sessionStorage?.getItem(AUTH_TOKEN_KEY)
+    ?? window.localStorage?.getItem(AUTH_TOKEN_KEY)
+  if (token) storeAuthSession(token, usuario)
+  return usuario
 }
 
 export function logout(): void {

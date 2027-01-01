@@ -34,7 +34,8 @@ class DashboardControllerTest {
                 clienteRepository, testRideRepository, propostaRepository, pedidoRepository);
         Usuario vendedor = new Usuario();
         vendedor.setId(12L);
-        vendedor.setPerfil(Perfil.FUNCIONARIO);
+        vendedor.setPerfil(Perfil.CONSULTOR);
+        vendedor.setSomenteProprios(true);
 
         when(clienteRepository.countByVendedor_Id(12L)).thenReturn(3L);
         when(testRideRepository.countByVendedor_IdAndStatus(12L, TestRideStatus.AGENDADO)).thenReturn(2L);

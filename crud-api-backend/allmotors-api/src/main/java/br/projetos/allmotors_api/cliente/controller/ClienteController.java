@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import br.projetos.allmotors_api.cliente.dto.ClienteRequest;
 import br.projetos.allmotors_api.cliente.dto.ClienteResposta;
@@ -36,6 +37,14 @@ public class ClienteController {
             @Valid @RequestBody ClienteRequest request,
             @AuthenticationPrincipal Usuario autenticado) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.criar(request, autenticado));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ClienteResposta> atualizar(
+            @PathVariable UUID id,
+            @Valid @RequestBody ClienteRequest request,
+            @AuthenticationPrincipal Usuario autenticado) {
+        return ResponseEntity.ok(clienteService.atualizar(id, request, autenticado));
     }
 
     @GetMapping

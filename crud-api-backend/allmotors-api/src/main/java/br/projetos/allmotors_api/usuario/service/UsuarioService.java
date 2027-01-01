@@ -9,6 +9,7 @@ import br.projetos.allmotors_api.common.dto.PaginaResposta;
 import br.projetos.allmotors_api.common.exception.ConflitoException;
 import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
 import br.projetos.allmotors_api.common.exception.RegraNegocioException;
+import br.projetos.allmotors_api.atividade.dto.VendedorAtividadeResposta;
 import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.usuario.dto.UsuarioAtualizacaoRequest;
 import br.projetos.allmotors_api.usuario.dto.UsuarioCriacaoRequest;
@@ -47,6 +48,12 @@ public class UsuarioService {
     public PaginaResposta<UsuarioResposta> listar(String termo, Perfil perfil, Boolean ativo, Pageable pageable) {
         String busca = (termo == null || termo.isBlank()) ? null : termo.trim();
         return PaginaResposta.de(repository.buscar(busca, perfil, ativo, pageable).map(UsuarioResposta::from));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResposta<VendedorAtividadeResposta> listarNomesParaAtividades(Pageable pageable) {
+        return PaginaResposta.de(repository.buscar(null, null, null, pageable)
+                .map(usuario -> new VendedorAtividadeResposta(usuario.getId(), usuario.getNome())));
     }
 
     @Transactional(readOnly = true)

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, Trash2 } from 'lucide-react'
+import { Pencil, Search, Trash2 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QuickActionButtons } from '../components/features/QuickActionButtons'
-import { crmQueryKeys, crmService, type EtapaFunil } from '../services/crmService'
+import { ClientEditDialog } from '../components/features/ClientEditDialog'
+import { formatDateOnly, formatTimestampPtBr } from '../utils/clientData'
+import { crmQueryKeys, crmService, type ClienteDTO, type EtapaFunil } from '../services/crmService'
 import { ApiError } from '../services/api'
 
 const stages: Record<EtapaFunil, string> = {
@@ -21,10 +23,18 @@ function formatCpf(value: string | null | undefined) {
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`
 }
 
+function whatsappStatus(client: ClienteDTO) {
+  if (client.optOut) return 'Descadastrado'
+  if (!client.whatsappAutorizado) return 'Sem autorização'
+  const authorizedAt = formatTimestampPtBr(client.whatsappAutorizadoEm)
+  return authorizedAt ? `WhatsApp autorizado em ${authorizedAt}` : 'WhatsApp autorizado'
+}
+
 export function ClientsPage() {
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState(() => searchParams.get('busca') ?? '')
-  const [pendingDelete, setPendingDelete] = useState<import('../services/crmService').ClienteDTO | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<ClienteDTO | null>(null)
+  const [pendingEdit, setPendingEdit] = useState<ClienteDTO | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [feedback, setFeedback] = useState('')
   const queryClient = useQueryClient()
@@ -85,10 +95,10 @@ export function ClientsPage() {
           <p className="p-8 text-center text-sm text-slate-400">{search ? 'Nenhum cliente corresponde à busca.' : 'Nenhum cliente cadastrado.'}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left">
+            <table className="w-full min-w-[1080px] text-left">
               <thead className="border-b border-border bg-raised text-[9px] uppercase tracking-wide text-slate-400">
                 <tr>
-                  {['Nome', 'Telefone', 'E-mail', 'CPF/CNPJ', 'Banco', 'Cidade', 'Origem', 'Etapa', 'Ações'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
+                  {['Nome', 'Telefone', 'E-mail', 'CPF/CNPJ', 'Nascimento', 'WhatsApp', 'Banco', 'Cidade', 'Origem', 'Etapa', 'Ações'].map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -98,11 +108,31 @@ export function ClientsPage() {
                     <td className="px-4 py-4">{client.telefone}</td>
                     <td className="px-4 py-4 text-slate-300">{client.email || '—'}</td>
                     <td className="px-4 py-4 text-slate-300">{formatCpf(client.cpfCnpj)}</td>
+                    <td className="px-4 py-4 text-slate-300">{formatDateOnly(client.dataNascimento)}</td>
+                    <td className="px-4 py-4">
+                      <span className={`whitespace-nowrap rounded-md border px-2 py-1 text-[10px] ${
+                        client.optOut
+                          ? 'border-amber-700 bg-amber-950 text-amber-200'
+                          : client.whatsappAutorizado
+                            ? 'border-emerald-700 bg-emerald-950 text-emerald-200'
+                            : 'border-slate-700 bg-slate-800 text-slate-300'
+                      }`}>
+                        {whatsappStatus(client)}
+                      </span>
+                    </td>
                     <td className="px-4 py-4 text-slate-300">{client.bancoPreferencia || '—'}</td>
                     <td className="px-4 py-4 text-slate-300">{client.cidade || '—'}</td>
                     <td className="px-4 py-4 text-slate-400">{client.origemLead}</td>
                     <td className="px-4 py-4"><span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">{stages[client.etapaFunil]}</span></td>
                     <td className="px-4 py-4 text-right">
+                      <button
+                        type="button"
+                        aria-label={`Editar ${client.nome}`}
+                        onClick={() => setPendingEdit(client)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
                       <button
                         type="button"
                         aria-label={`Excluir ${client.nome}`}
@@ -120,6 +150,13 @@ export function ClientsPage() {
         )}
       </section>
       {feedback && <p role="status" className="mt-4 rounded-lg bg-elevated px-4 py-3 text-xs text-slate-300">{feedback}</p>}
+      {pendingEdit && (
+        <ClientEditDialog
+          client={pendingEdit}
+          onClose={() => setPendingEdit(null)}
+          onSaved={() => setFeedback(`Dados de ${pendingEdit.nome} atualizados.`)}
+        />
+      )}
       {pendingDelete && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <section role="dialog" aria-modal="true" aria-labelledby="delete-client-title" className="w-full max-w-md rounded-xl border border-border bg-elevated p-5 shadow-2xl">

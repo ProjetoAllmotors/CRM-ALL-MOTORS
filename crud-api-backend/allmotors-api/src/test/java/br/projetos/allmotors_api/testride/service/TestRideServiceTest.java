@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import br.projetos.allmotors_api.catalogo.model.CatalogoVeiculo;
 import br.projetos.allmotors_api.catalogo.repository.CatalogoVeiculoRepository;
+import br.projetos.allmotors_api.atividade.service.AtividadeEventPublisher;
 import br.projetos.allmotors_api.cliente.model.Cliente;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
@@ -34,7 +35,8 @@ class TestRideServiceTest {
         ClienteRepository clienteRepository = mock(ClienteRepository.class);
         CatalogoVeiculoRepository veiculoRepository = mock(CatalogoVeiculoRepository.class);
         TestRideService service = new TestRideService(
-                testRideRepository, clienteRepository, veiculoRepository);
+                testRideRepository, clienteRepository, veiculoRepository,
+                mock(AtividadeEventPublisher.class));
         Usuario vendedor = usuario();
         Cliente cliente = new Cliente();
         cliente.setId(UUID.randomUUID());
@@ -49,7 +51,11 @@ class TestRideServiceTest {
                 .thenReturn(false);
         when(clienteRepository.findById(cliente.getId())).thenReturn(Optional.of(cliente));
         when(veiculoRepository.findById(veiculo.getId())).thenReturn(Optional.of(veiculo));
-        when(testRideRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(testRideRepository.save(any())).thenAnswer(invocation -> {
+            TestRide salvo = invocation.getArgument(0);
+            salvo.setId(UUID.randomUUID());
+            return salvo;
+        });
 
         var response = service.agendar(request, vendedor);
 
@@ -65,7 +71,8 @@ class TestRideServiceTest {
         ClienteRepository clienteRepository = mock(ClienteRepository.class);
         CatalogoVeiculoRepository veiculoRepository = mock(CatalogoVeiculoRepository.class);
         TestRideService service = new TestRideService(
-                testRideRepository, clienteRepository, veiculoRepository);
+                testRideRepository, clienteRepository, veiculoRepository,
+                mock(AtividadeEventPublisher.class));
         UUID veiculoId = UUID.randomUUID();
         LocalDateTime data = LocalDateTime.of(2026, 12, 8, 14, 30);
         when(testRideRepository.existsByVeiculo_IdAndStatusAndDataAgendadaBetween(
@@ -82,7 +89,8 @@ class TestRideServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(7L);
         usuario.setNome("Vendedor");
-        usuario.setPerfil(Perfil.FUNCIONARIO);
+        usuario.setPerfil(Perfil.CONSULTOR);
+        usuario.setSomenteProprios(true);
         usuario.setAtivo(true);
         return usuario;
     }

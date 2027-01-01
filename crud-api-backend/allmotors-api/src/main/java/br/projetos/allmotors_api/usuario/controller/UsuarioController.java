@@ -5,6 +5,7 @@ import java.net.URI;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -44,11 +45,22 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public PaginaResposta<UsuarioResposta> listar(
+    public PaginaResposta<?> listar(
             @RequestParam(required = false) String termo,
             @RequestParam(required = false) Perfil perfil,
             @RequestParam(required = false) Boolean ativo,
+            @RequestParam(defaultValue = "false") boolean incluirInativos,
+            @AuthenticationPrincipal Usuario operador,
             @PageableDefault(size = 20, sort = "nome") Pageable pageable) {
+        if (operador.getPerfil() == Perfil.GERENTE) {
+            if (!incluirInativos) {
+                throw new AccessDeniedException("Gerentes só podem consultar nomes para auditoria.");
+            }
+            return service.listarNomesParaAtividades(pageable);
+        }
+        if (incluirInativos) {
+            return service.listarNomesParaAtividades(pageable);
+        }
         return service.listar(termo, perfil, ativo, pageable);
     }
 

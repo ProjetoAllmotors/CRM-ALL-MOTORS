@@ -37,7 +37,7 @@ const initialMessages: ChatMessage[] = [
 
 export function OmnichannelPage() {
   const { openTestRide, openQuickReply } = useQuickActions()
-  const { role, userName } = useUserRole()
+  const { activeProfileOnlyOwn, userName } = useUserRole()
   const [selected, setSelected] = useState(conversations[0])
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
@@ -47,10 +47,10 @@ export function OmnichannelPage() {
 
   const visibleConversations = useMemo(
     () => conversations.filter((conversation) =>
-      (role === 'admin' || conversation.responsible === userName)
+      (!activeProfileOnlyOwn || conversation.responsible === userName)
       && conversation.name.toLowerCase().includes(search.toLowerCase()),
     ),
-    [role, search, userName],
+    [activeProfileOnlyOwn, search, userName],
   )
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {

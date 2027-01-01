@@ -19,6 +19,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import br.projetos.allmotors_api.permissao.PermissaoAuthorizationFilter;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
@@ -28,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 public class SegurancaConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final PermissaoAuthorizationFilter permissaoAuthorizationFilter;
 
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
     private List<String> allowedOrigins;
@@ -51,9 +53,13 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/usuarios").hasAnyRole("ADMIN", "GERENTE")
                         .requestMatchers("/api/usuarios/**", "/api/v1/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/api/atividades/**", "/api/v1/atividades/**").hasAnyRole("ADMIN", "GERENTE")
+                        .requestMatchers("/api/v1/permissoes/**", "/api/v1/configuracao-loja/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(permissaoAuthorizationFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 

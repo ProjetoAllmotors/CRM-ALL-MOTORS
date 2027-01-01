@@ -183,7 +183,40 @@ Para parar:
 | Perfil | Descrição |
 |---|---|
 | `ADMIN` | Acesso administrativo e visão consolidada |
-| `FUNCIONARIO` | Acesso operacional à própria carteira e aos registros relacionados |
+| `GERENTE` | Acesso de gerenciamento aos módulos operacionais |
+| `CONSULTOR` | Acesso comercial limitado à própria carteira |
+| `TECNICO` | Acesso técnico a test-rides, pedidos e pós-venda |
+| `ADMINISTRATIVO` | Acesso operacional a pedidos e estoque |
+| `MARKETING` | Acesso a marketing e indicadores |
+| `PENDENTE` | Aguardando aprovação; sem acesso a rotas de negócio |
+
+As permissões por módulo são persistidas em `perfil_permissao` e usam os níveis
+`0` (sem acesso), `1` (ver), `2` (editar) e `3` (gerenciar), além da regra
+`somente_proprios`. Usuários legados com perfil `FUNCIONARIO` ou `VENDEDOR` são
+migrados para `CONSULTOR`.
+
+`GET /api/v1/auth/me` retorna o perfil e suas permissões; esse endpoint também
+fica disponível para usuários `PENDENTE`. `GET /api/v1/permissoes` e
+`PUT /api/v1/permissoes/{perfil}` permitem ao ADMIN consultar e ajustar as
+matrizes, exceto as matrizes imutáveis `ADMIN` e `PENDENTE`.
+
+As regras operacionais da loja são consultadas e atualizadas somente pelo ADMIN
+em `GET` e `PUT /api/v1/configuracao-loja`.
+
+## Registro de atividades
+
+A migration V10 cria o log append-only `atividade_vendedor`; V11/V12 permitem
+apenas que o `ON DELETE SET NULL` ajuste a referência ao cliente. As operações de
+leads, propostas, pedidos, test rides, follow-ups e encerramentos publicam
+eventos Spring persistidos na mesma transação da operação. A tabela impede
+alterações e exclusões; ao remover um cliente, a referência é anulada e o
+histórico permanece.
+
+Somente `ADMIN` e `GERENTE` podem consultar `GET /api/v1/atividades`. A listagem
+é paginada e aceita `usuarioId`, `tipoEvento`, `dataInicio` e `dataFim`.
+`GET /api/v1/usuarios?incluirInativos=true` retorna somente IDs e nomes para
+filtros de auditoria, incluindo vendedores inativos; GERENTE só pode usar essa
+consulta reduzida.
 
 ## Endpoints principais
 
@@ -206,6 +239,7 @@ Os endpoints abaixo exigem JWT, exceto login e health check.
 | `PATCH` | `/api/v1/followups/{followupId}/concluir` | Concluir follow-up |
 | `GET` | `/api/v1/dashboard/resumo` | Consultar indicadores |
 | `GET` | `/api/v1/usuarios` | Gerenciar usuários; exclusivo para `ADMIN` |
+| `GET` | `/api/v1/atividades` | Consultar registro paginado; exclusivo para `ADMIN` e `GERENTE` |
 | `GET` | `/actuator/health` | Health check |
 
 Regras principais:

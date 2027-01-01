@@ -1,4 +1,5 @@
 import { DEMO_USER, handleDemoRequest } from '../mocks/demoBackend'
+import { USER_PROFILES, type PermissionMatrix, type UserProfile } from '../auth/permissions'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '')
 
@@ -7,13 +8,17 @@ export const AUTH_TOKEN_KEY = 'allmotors_token'
 export const AUTH_USER_KEY = 'allmotors_user'
 const DEMO_LOGGED_OUT_KEY = 'allmotors_demo_logged_out'
 
-export type UserProfile = 'ADMIN' | 'FUNCIONARIO'
+let simulationReadOnly = false
+
+export type { PermissionMatrix, UserProfile }
 
 export interface AuthenticatedUser {
   id: number
   nome: string
   email: string
   perfil: UserProfile
+  somenteProprios?: boolean
+  permissoes?: PermissionMatrix
 }
 
 export interface LoginResponse {
@@ -30,6 +35,10 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
   }
+}
+
+export function setSimulationReadOnly(enabled: boolean) {
+  simulationReadOnly = enabled
 }
 
 export function readStoredUser(): AuthenticatedUser | null {
@@ -56,9 +65,12 @@ export function readStoredUser(): AuthenticatedUser | null {
       && 'email' in user
       && typeof user.email === 'string'
       && 'perfil' in user
-      && (user.perfil === 'ADMIN' || user.perfil === 'FUNCIONARIO')
+      && typeof user.perfil === 'string'
     ) {
-      return user as AuthenticatedUser
+      const perfil = user.perfil === 'FUNCIONARIO'
+        ? 'CONSULTOR'
+        : USER_PROFILES.find((profile) => profile === user.perfil)
+      if (perfil) return { ...user, perfil } as AuthenticatedUser
     }
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
@@ -107,6 +119,11 @@ async function errorMessage(response: Response): Promise<string> {
 }
 
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase()
+  if (simulationReadOnly && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    throw new ApiError(403, 'A simulação Ver como é somente para visualização.')
+  }
+
   if (IS_DEMO_MODE) {
     return handleDemoRequest<T>(endpoint, options)
   }

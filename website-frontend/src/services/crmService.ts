@@ -1,4 +1,106 @@
 import { apiFetch } from './api'
+import type { ProfilePermissionsDTO, UserProfile } from '../auth/permissions'
+import type { BaseLegal } from '../utils/clientData'
+
+export interface UsuarioDTO {
+  id: number
+  nome: string
+  email: string
+  perfil: UserProfile
+  telefone: string | null
+  ativo: boolean
+  criadoEm: string
+  alteradoEm: string | null
+}
+
+export interface UsuarioPageDTO {
+  conteudo: UsuarioDTO[]
+  pagina: number
+  tamanho: number
+  totalElementos: number
+  totalPaginas: number
+}
+
+export interface VendedorAtividadeDTO {
+  id: number
+  nome: string
+}
+
+export interface VendedorAtividadePageDTO {
+  conteudo: VendedorAtividadeDTO[]
+  pagina: number
+  tamanho: number
+  totalElementos: number
+  totalPaginas: number
+}
+
+export const TIPOS_ATIVIDADE = [
+  'LEAD_CRIADO',
+  'LEAD_EDITADO',
+  'ETAPA_ALTERADA',
+  'LEAD_EXCLUIDO',
+  'PROPOSTA_CRIADA',
+  'PROPOSTA_ATUALIZADA',
+  'PROPOSTA_ACEITA',
+  'PEDIDO_CRIADO',
+  'PEDIDO_ATUALIZADO',
+  'TEST_RIDE_AGENDADO',
+  'TEST_RIDE_ATUALIZADO',
+  'FOLLOWUP_CRIADO',
+  'FOLLOWUP_CONCLUIDO',
+  'ENCERRAMENTO_REGISTRADO',
+  'CONSENTIMENTO_ALTERADO',
+] as const
+
+export type TipoAtividade = typeof TIPOS_ATIVIDADE[number]
+
+export interface AtividadeVendedorDTO {
+  id: number
+  usuarioId: number
+  usuarioNome: string
+  clienteId: string | null
+  clienteNome: string | null
+  tipoEvento: TipoAtividade
+  entidadeOrigem: string
+  entidadeId: string
+  descricao: string
+  metadataJson: Record<string, unknown> | null
+  visivelTimeline: boolean
+  criadoEm: string
+}
+
+export interface AtividadeVendedorPageDTO {
+  conteudo: AtividadeVendedorDTO[]
+  pagina: number
+  tamanho: number
+  totalElementos: number
+  totalPaginas: number
+}
+
+export interface NovoUsuarioPayload {
+  nome: string
+  email: string
+  senha: string
+  perfil: UserProfile
+  telefone?: string
+}
+
+export interface AtualizarUsuarioPayload {
+  nome: string
+  email: string
+  perfil: UserProfile
+  telefone?: string | null
+}
+
+export interface ConfiguracaoLojaDTO {
+  descontoAlcadaPct: number
+  validadePropostaDias: number
+  prazoReservaDias: number
+  slaPrimeiraRespostaMin: number
+  slaP1Horas: number
+  slaP2Horas: number
+  slaP3Horas: number
+}
 
 export type EtapaFunil =
   | 'NOVO_LEAD'
@@ -19,6 +121,14 @@ export interface ClienteDTO {
   cpfCnpj?: string | null
   bancoPreferencia?: string | null
   dataNascimento?: string | null
+  whatsappAutorizado: boolean
+  whatsappAutorizadoEm: string | null
+  whatsappOrigemAceite: string | null
+  baseLegal: BaseLegal | null
+  marketingAutorizado: boolean
+  marketingAutorizadoEm: string | null
+  optOut: boolean
+  optOutEm: string | null
   cidade?: string | null
   origemLead: string
   etapaFunil: EtapaFunil
@@ -31,10 +141,14 @@ export interface ClienteDTO {
 export interface NovoClientePayload {
   nome: string
   telefone: string
-  email?: string
-  cpfCnpj?: string
+  email: string
+  cpfCnpj: string
   bancoPreferencia?: string
-  dataNascimento?: string
+  dataNascimento: string
+  whatsappAutorizado: boolean
+  marketingAutorizado: boolean
+  optOut?: boolean
+  baseLegal?: BaseLegal
   cidade?: string
   origemLead: string
   etapaFunil?: EtapaFunil
@@ -179,11 +293,83 @@ export const crmQueryKeys = {
 }
 
 export const crmService = {
+  listarUsuarios: () =>
+    apiFetch<UsuarioPageDTO>('/usuarios?page=0&size=100&sort=nome,asc'),
+
+  listarVendedoresParaAtividades: () =>
+    apiFetch<VendedorAtividadePageDTO>('/usuarios?incluirInativos=true&page=0&size=100&sort=nome,asc'),
+
+  listarAtividades: (filtros: {
+    usuarioId?: number
+    tipoEvento?: TipoAtividade
+    dataInicio?: string
+    dataFim?: string
+    pagina: number
+    tamanho?: number
+  }) => {
+    const params = new URLSearchParams({
+      page: String(filtros.pagina),
+      size: String(filtros.tamanho ?? 20),
+    })
+    if (filtros.usuarioId !== undefined) params.set('usuarioId', String(filtros.usuarioId))
+    if (filtros.tipoEvento) params.set('tipoEvento', filtros.tipoEvento)
+    if (filtros.dataInicio) params.set('dataInicio', filtros.dataInicio)
+    if (filtros.dataFim) params.set('dataFim', filtros.dataFim)
+    params.append('sort', 'criadoEm,desc')
+    params.append('sort', 'id,desc')
+    return apiFetch<AtividadeVendedorPageDTO>(`/atividades?${params.toString()}`)
+  },
+
+  criarUsuario: (payload: NovoUsuarioPayload) =>
+    apiFetch<UsuarioDTO>('/usuarios', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  atualizarUsuario: (id: number, payload: AtualizarUsuarioPayload) =>
+    apiFetch<UsuarioDTO>(`/usuarios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  alterarStatusUsuario: (id: number, ativo: boolean) =>
+    apiFetch<UsuarioDTO>(`/usuarios/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ativo }),
+    }),
+
+  listarPermissoesPerfis: () =>
+    apiFetch<ProfilePermissionsDTO[]>('/permissoes'),
+
+  atualizarPermissoesPerfil: (perfil: UserProfile, permissoes: ProfilePermissionsDTO) =>
+    apiFetch<ProfilePermissionsDTO>(`/permissoes/${perfil}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        somenteProprios: permissoes.somenteProprios,
+        permissoes: permissoes.permissoes,
+      }),
+    }),
+
+  obterConfiguracaoLoja: () =>
+    apiFetch<ConfiguracaoLojaDTO>('/configuracao-loja'),
+
+  salvarConfiguracaoLoja: (configuracao: ConfiguracaoLojaDTO) =>
+    apiFetch<ConfiguracaoLojaDTO>('/configuracao-loja', {
+      method: 'PUT',
+      body: JSON.stringify(configuracao),
+    }),
+
   listarClientes: () => apiFetch<ClienteDTO[]>('/clientes'),
 
   criarCliente: (payload: NovoClientePayload) =>
     apiFetch<ClienteDTO>('/clientes', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  atualizarCliente: (clienteId: string, payload: NovoClientePayload) =>
+    apiFetch<ClienteDTO>(`/clientes/${encodeURIComponent(clienteId)}`, {
+      method: 'PUT',
       body: JSON.stringify(payload),
     }),
 

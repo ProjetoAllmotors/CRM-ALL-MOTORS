@@ -28,7 +28,7 @@ const actions = [
 ]
 
 export function DashboardPage() {
-  const { role, userName } = useUserRole()
+  const { activeProfileOnlyOwn, userName } = useUserRole()
   const { selectedDate } = useDateFilter()
   const [resumo, setResumo] = useState<DashboardResumoDTO | null>(null)
   const [erroResumo, setErroResumo] = useState('')
@@ -50,16 +50,16 @@ export function DashboardPage() {
   ]
   const visibleMetrics = realMetrics
   const visibleActions = actions.filter((action) =>
-    action.date === selectedDate && (role === 'admin' || action.responsible === userName),
+    action.date === selectedDate && (!activeProfileOnlyOwn || action.responsible === userName),
   )
-  const visibleRevenue = role === 'admin' ? revenue : revenue.map((point) => ({ ...point, value: Math.round(point.value * 0.08) }))
+  const visibleRevenue = activeProfileOnlyOwn ? revenue.map((point) => ({ ...point, value: Math.round(point.value * 0.08) })) : revenue
 
   return (
     <div className="mx-auto max-w-[1152px]">
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
         <div>
-          <h1 className="font-heading text-[28px] font-semibold tracking-tight">{role === 'admin' ? 'Visão geral da loja' : 'Seus indicadores e resultados'}</h1>
-          <p className="mt-1 text-sm text-slate-400">{role === 'admin' ? 'Uma visão completa da energia do seu negócio.' : `Acompanhe suas metas, comissões e vendas, ${userName.split(' ')[0]}.`}</p>
+          <h1 className="font-heading text-[28px] font-semibold tracking-tight">{activeProfileOnlyOwn ? 'Seus indicadores e resultados' : 'Visão geral da loja'}</h1>
+          <p className="mt-1 text-sm text-slate-400">{activeProfileOnlyOwn ? `Acompanhe suas metas, comissões e vendas, ${userName.split(' ')[0]}.` : 'Uma visão completa da energia do seu negócio.'}</p>
         </div>
         <QuickActionButtons />
       </div>
@@ -67,7 +67,7 @@ export function DashboardPage() {
       {erroResumo && <p role="alert" className="mt-4 rounded-lg bg-rose-950 px-4 py-3 text-xs text-rose-200">{erroResumo}</p>}
 
       <div className="mb-3 mt-8 flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{role === 'admin' ? 'Performance da região selecionada' : 'Sua performance neste mês'}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{activeProfileOnlyOwn ? 'Sua performance neste mês' : 'Performance da região selecionada'}</p>
         <button className="flex items-center gap-2 text-xs text-slate-300 hover:text-white">Novembro de 2026 <CalendarDays className="h-3 w-3" /></button>
       </div>
       <section aria-label="Indicadores regionais" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -91,10 +91,10 @@ export function DashboardPage() {
         <article className="min-h-[290px] rounded-xl bg-elevated p-5">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-base font-semibold">{role === 'admin' ? 'Receita Nordeste em movimento' : 'Sua receita em movimento'}</h2>
-              <p className="mt-1 text-[11px] text-slate-400">{role === 'admin' ? 'Acumulado mensal • R$' : 'Acumulado individual • R$'}</p>
+              <h2 className="text-base font-semibold">{activeProfileOnlyOwn ? 'Sua receita em movimento' : 'Receita Nordeste em movimento'}</h2>
+              <p className="mt-1 text-[11px] text-slate-400">{activeProfileOnlyOwn ? 'Acumulado individual • R$' : 'Acumulado mensal • R$'}</p>
             </div>
-            <span className="rounded-md bg-emerald-950 px-2 py-1 text-[10px] text-emerald-300">{role === 'admin' ? '+18,4% no mês' : '67% da meta'}</span>
+            <span className="rounded-md bg-emerald-950 px-2 py-1 text-[10px] text-emerald-300">{activeProfileOnlyOwn ? '67% da meta' : '+18,4% no mês'}</span>
           </div>
           <div className="mt-5 h-[205px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -116,10 +116,10 @@ export function DashboardPage() {
         </article>
 
         <article className="rounded-xl bg-elevated p-5">
-          <h2 className="text-base font-semibold">{role === 'admin' ? 'A força do Nordeste' : 'Sua carteira por região'}</h2>
-          <p className="mt-1 text-[11px] text-slate-400">{role === 'admin' ? '48 veículos • distribuição por UF' : 'Oportunidades sob sua responsabilidade'}</p>
+          <h2 className="text-base font-semibold">{activeProfileOnlyOwn ? 'Sua carteira por região' : 'A força do Nordeste'}</h2>
+          <p className="mt-1 text-[11px] text-slate-400">{activeProfileOnlyOwn ? 'Oportunidades sob sua responsabilidade' : '48 veículos • distribuição por UF'}</p>
           <div className="mt-6 space-y-5">
-            {(role === 'admin' ? states : states.map((state, index) => ({ ...state, value: index === 0 ? 4 : index === 1 ? 1 : 0, share: index === 0 ? '80%' : index === 1 ? '20%' : '0%' }))).map((state) => (
+            {(activeProfileOnlyOwn ? states.map((state, index) => ({ ...state, value: index === 0 ? 4 : index === 1 ? 1 : 0, share: index === 0 ? '80%' : index === 1 ? '20%' : '0%' })) : states).map((state) => (
               <div key={state.name} className="flex items-center gap-3 text-xs">
                 <span className="w-7 font-semibold">{state.name}</span>
                 <div className="h-2 flex-1 rounded-full bg-soft">
@@ -135,7 +135,7 @@ export function DashboardPage() {
       <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
         <article className="rounded-xl bg-elevated p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold">{role === 'admin' ? 'Próximas ações da rede' : 'Suas próximas ações'}</h2>
+            <h2 className="text-base font-semibold">{activeProfileOnlyOwn ? 'Suas próximas ações' : 'Próximas ações da rede'}</h2>
             <button className="flex items-center gap-1 text-[11px] text-pri hover:text-ink">Ver agenda <ChevronRight className="h-3 w-3" /></button>
           </div>
           <div className="divide-y divide-border">

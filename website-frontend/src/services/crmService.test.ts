@@ -31,6 +31,11 @@ describe('crmService', () => {
     const payload = {
       nome: 'Ana Costa',
       telefone: '81999990000',
+      email: 'ana.costa@example.com',
+      cpfCnpj: '52998224725',
+      dataNascimento: '1990-01-01',
+      whatsappAutorizado: false,
+      marketingAutorizado: false,
       cidade: 'Recife, PE',
       origemLead: 'SITE',
     }
@@ -42,6 +47,29 @@ describe('crmService', () => {
     expect(call?.[1]?.method).toBe('POST')
     expect(call?.[1]?.body).toBe(JSON.stringify(payload))
     expect(new Headers(call?.[1]?.headers).get('Authorization')).toBe('Bearer jwt-test-token')
+  })
+
+  it('updates a client using the date-only birth date payload', async () => {
+    const fetchMock = mockFetch()
+    const payload = {
+      nome: 'Ana Costa',
+      telefone: '81999990000',
+      email: 'ana.costa@example.com',
+      cpfCnpj: '52998224725',
+      dataNascimento: '1990-01-01',
+      whatsappAutorizado: true,
+      marketingAutorizado: true,
+      optOut: false,
+      baseLegal: 'Consentimento' as const,
+      origemLead: 'SITE',
+    }
+
+    await crmService.atualizarCliente('cliente/1', payload)
+
+    const call = fetchMock.mock.calls[0]
+    expect(call?.[0]).toBe(`${apiUrl}/clientes/cliente%2F1`)
+    expect(call?.[1]?.method).toBe('PUT')
+    expect(call?.[1]?.body).toBe(JSON.stringify(payload))
   })
 
   it('patches a client funnel stage without sending a request body', async () => {

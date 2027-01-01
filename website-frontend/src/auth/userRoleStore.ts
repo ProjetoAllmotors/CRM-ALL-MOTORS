@@ -1,13 +1,21 @@
 import { createContext, useContext } from 'react'
 import type { AuthenticatedUser } from '../services/api'
+import type { PermissionMatrix, PermissionModule, UserProfile } from './permissions'
 
-export type UserRole = 'admin' | 'seller'
+export type { PermissionMatrix, PermissionModule, UserProfile }
 
 export interface UserSession {
-  role: UserRole
+  activeProfile: UserProfile | null
+  activeProfileOnlyOwn: boolean
   userName: string
   usuario: AuthenticatedUser | null
   isAuthenticated: boolean
+  isSimulating: boolean
+  simulationProfile: UserProfile | null
+  simulationError: string | null
+  can(module: PermissionModule, minimumLevel?: number): boolean
+  simulate(profile: UserProfile, permissoes: PermissionMatrix, somenteProprios: boolean): void
+  stopSimulation(): void
   login(user: AuthenticatedUser): void
   logout(): void
 }

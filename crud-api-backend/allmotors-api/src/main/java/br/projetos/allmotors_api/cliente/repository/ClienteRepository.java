@@ -12,6 +12,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
 
     boolean existsByCpfCnpj(String cpfCnpj);
 
+    boolean existsByCpfCnpjAndIdNot(String cpfCnpj, UUID id);
+
     List<Cliente> findAllByVendedor_Id(Long vendedorId);
 
     List<Cliente> findAllByDataNascimentoNotNull();

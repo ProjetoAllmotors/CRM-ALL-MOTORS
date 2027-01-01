@@ -7,19 +7,26 @@ import { ModalShell } from './ModalShell'
 import type { LeadDetails } from './QuickActionDialog'
 import { ApiError } from '../../services/api'
 import { crmQueryKeys, crmService, type EtapaFunil } from '../../services/crmService'
+import { BASE_LEGAIS, getBirthDateBounds, isValidCpf } from '../../utils/clientData'
 
 const leadSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome do lead'),
   phone: z.string().trim().min(8, 'Informe um telefone válido').max(20, 'Telefone muito longo'),
-  email: z.union([z.literal(''), z.string().email('Informe um e-mail válido')]),
-  cpfCnpj: z.string().trim().optional().refine(
-    (value) => !value || value.replace(/\D/g, '').length === 11,
-    'Informe um CPF com 11 dígitos',
-  ),
+  email: z.string().trim().min(1, 'O e-mail é obrigatório').email('Informe um e-mail válido'),
+  cpfCnpj: z.string().trim().min(1, 'O CPF é obrigatório').refine(isValidCpf, 'Informe um CPF válido'),
   bancoPreferencia: z.string().trim().optional(),
-  birthDate: z.string().trim().optional(),
+  birthDate: z.string().trim()
+    .min(1, 'A data de nascimento é obrigatória')
+    .refine((value) => value < getBirthDateBounds().max, 'A data de nascimento deve estar no passado')
+    .refine((value) => value >= getBirthDateBounds().min, 'A idade deve ser de no máximo 120 anos'),
+  whatsappAutorizado: z.boolean(),
+  marketingAutorizado: z.boolean(),
+  baseLegal: z.enum(BASE_LEGAIS).or(z.literal('')),
   city: z.string().trim().min(2, 'Informe a cidade e o estado'),
-})
+}).refine(
+  (values) => (!values.whatsappAutorizado && !values.marketingAutorizado) || values.baseLegal !== '',
+  { path: ['baseLegal'], message: 'Informe a base legal para registrar a autorização.' },
+)
 
 type LeadFormValues = z.infer<typeof leadSchema>
 
@@ -49,7 +56,18 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
   const queryClient = useQueryClient()
   const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
-    defaultValues: { name: '', phone: '', email: '', cpfCnpj: '', bancoPreferencia: '', birthDate: '', city: '' },
+    defaultValues: {
+      name: '',
+      phone: '',
+      email: '',
+      cpfCnpj: '',
+      bancoPreferencia: '',
+      birthDate: '',
+      whatsappAutorizado: false,
+      marketingAutorizado: false,
+      baseLegal: '',
+      city: '',
+    },
   })
 
   async function submit(values: LeadFormValues) {
@@ -57,10 +75,13 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
       await crmService.criarCliente({
         nome: values.name,
         telefone: values.phone,
-        email: values.email || undefined,
-        cpfCnpj: values.cpfCnpj?.replace(/\D/g, '') || undefined,
+        email: values.email.trim(),
+        cpfCnpj: values.cpfCnpj.replace(/\D/g, ''),
         bancoPreferencia: values.bancoPreferencia || undefined,
-        dataNascimento: values.birthDate || undefined,
+        dataNascimento: values.birthDate,
+        whatsappAutorizado: values.whatsappAutorizado,
+        marketingAutorizado: values.marketingAutorizado,
+        baseLegal: values.baseLegal || undefined,
         cidade: values.city,
         origemLead: 'SITE',
         etapaFunil: initialStage,
@@ -97,10 +118,10 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
             className="field-control"
           />
         </Field>
-        <Field label="E-mail (opcional)" error={errors.email?.message}>
+        <Field label="E-mail" error={errors.email?.message}>
           <input {...register('email')} type="email" autoComplete="email" placeholder="cliente@exemplo.com" className="field-control" />
         </Field>
-        <Field label="CPF (opcional)" error={errors.cpfCnpj?.message}>
+        <Field label="CPF" error={errors.cpfCnpj?.message}>
           <input
             {...register('cpfCnpj')}
             inputMode="numeric"
@@ -113,8 +134,22 @@ export function LeadFormDialog({ initialStage = 'NOVO_LEAD', onClose, onSuccess 
         <Field label="Banco preferencial (opcional)" error={errors.bancoPreferencia?.message}>
           <input {...register('bancoPreferencia')} placeholder="Ex.: Banco do Brasil" className="field-control" />
         </Field>
-        <Field label="Data de nascimento (opcional)">
-          <input {...register('birthDate')} type="date" className="field-control" />
+        <Field label="Data de nascimento" error={errors.birthDate?.message}>
+          <input {...register('birthDate')} type="date" min={getBirthDateBounds().min} max={getBirthDateBounds().max} className="field-control" />
+        </Field>
+        <label className="flex items-start gap-2 text-[10px] text-slate-700 dark:text-slate-200">
+          <input {...register('whatsappAutorizado')} type="checkbox" className="mt-0.5 accent-brand-500" />
+          <span>Autorizo o contato comigo por WhatsApp.</span>
+        </label>
+        <label className="flex items-start gap-2 text-[10px] text-slate-700 dark:text-slate-200">
+          <input {...register('marketingAutorizado')} type="checkbox" className="mt-0.5 accent-brand-500" />
+          <span>Autorizo o recebimento de comunicações de marketing.</span>
+        </label>
+        <Field label="Base legal (necessária quando houver autorização)" error={errors.baseLegal?.message}>
+          <select {...register('baseLegal')} className="field-control">
+            <option value="">Selecione uma base legal</option>
+            {BASE_LEGAIS.map((baseLegal) => <option key={baseLegal} value={baseLegal}>{baseLegal}</option>)}
+          </select>
         </Field>
         <Field label="Cidade e UF" error={errors.city?.message}>
           <input {...register('city')} placeholder="Ex.: Recife, PE" className="field-control" />

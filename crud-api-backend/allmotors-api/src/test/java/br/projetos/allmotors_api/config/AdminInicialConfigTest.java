@@ -81,7 +81,7 @@ class AdminInicialConfigTest {
         ReflectionTestUtils.setField(config, "resetAdmin", true);
         Usuario funcionario = new Usuario();
         funcionario.setEmail("admin@allmotors.com.br");
-        funcionario.setPerfil(Perfil.FUNCIONARIO);
+        funcionario.setPerfil(Perfil.CONSULTOR);
         funcionario.setAtivo(true);
         when(repository.countByPerfilAndAtivoTrue(Perfil.ADMIN)).thenReturn(1L);
         when(repository.findByEmailIgnoreCase("admin@allmotors.com.br")).thenReturn(Optional.of(funcionario));

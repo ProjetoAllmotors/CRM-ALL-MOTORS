@@ -39,8 +39,8 @@ public class VendedorInicialConfig implements CommandLineRunner {
 
         if (usuarioConfigurado.isPresent()) {
             Usuario vendedor = usuarioConfigurado.get();
-            if (vendedor.getPerfil() != Perfil.FUNCIONARIO) {
-                log.warn("A conta configurada no VENDEDOR_EMAIL não é FUNCIONARIO; nenhuma alteração foi feita");
+            if (vendedor.getPerfil() != Perfil.CONSULTOR) {
+                log.warn("A conta configurada no VENDEDOR_EMAIL não é CONSULTOR; nenhuma alteração foi feita");
                 return;
             }
             if (resetVendedor) {
@@ -57,7 +57,7 @@ public class VendedorInicialConfig implements CommandLineRunner {
         vendedor.setNome("Rafael Mendes");
         vendedor.setEmail(emailConfigurado);
         vendedor.setSenhaHash(encoder.encode(senha));
-        vendedor.setPerfil(Perfil.FUNCIONARIO);
+        vendedor.setPerfil(Perfil.CONSULTOR);
         vendedor.setAtivo(true);
         repository.save(vendedor);
 

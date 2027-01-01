@@ -2,9 +2,12 @@ package br.projetos.allmotors_api.cliente.service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.time.LocalDate;
 import java.time.MonthDay;
+import java.time.Instant;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,9 +17,10 @@ import br.projetos.allmotors_api.cliente.dto.ClienteResposta;
 import br.projetos.allmotors_api.cliente.model.Cliente;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
+import br.projetos.allmotors_api.atividade.TipoAtividade;
+import br.projetos.allmotors_api.atividade.service.AtividadeEventPublisher;
 import br.projetos.allmotors_api.common.exception.ConflitoException;
 import br.projetos.allmotors_api.common.exception.RecursoNaoEncontradoException;
-import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.usuario.model.Usuario;
 import br.projetos.allmotors_api.usuario.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +31,7 @@ public class ClienteService {
 
     private final ClienteRepository clienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AtividadeEventPublisher atividadeEventPublisher;
 
     @Transactional
     public ClienteResposta criar(ClienteRequest request, Usuario autenticado) {
@@ -44,7 +49,7 @@ public class ClienteService {
             throw new ConflitoException("Etapas finais só podem ser alcançadas pelas ações comerciais.");
         }
 
-        Long vendedorId = autenticado.getPerfil() == Perfil.ADMIN && request.vendedorId() != null
+        Long vendedorId = !autenticado.isSomenteProprios() && request.vendedorId() != null
                 ? request.vendedorId()
                 : autenticado.getId();
         Usuario vendedor = usuarioRepository.findById(vendedorId)
@@ -62,14 +67,113 @@ public class ClienteService {
         cliente.setOrigemLead(request.origemLead().trim());
         cliente.setEtapaFunil(request.etapaFunil() == null ? EtapaFunil.NOVO_LEAD : request.etapaFunil());
         cliente.setVendedor(vendedor);
-        return ClienteResposta.from(clienteRepository.save(cliente));
+        boolean consentimentoAlterado = aplicarConsentimentos(cliente, request);
+        Cliente salvo = clienteRepository.save(cliente);
+        atividadeEventPublisher.publicar(
+                autenticado, salvo.getId(), TipoAtividade.LEAD_CRIADO,
+                "CLIENTE", salvo.getId().toString(), "Lead criado.",
+                Map.of("etapa", salvo.getEtapaFunil().name()));
+        if (consentimentoAlterado) {
+            publicarConsentimentoAlterado(salvo, autenticado);
+        }
+        return ClienteResposta.from(salvo);
+    }
+
+    @Transactional
+    public ClienteResposta atualizar(UUID id, ClienteRequest request, Usuario autenticado) {
+        Cliente cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado."));
+        if (autenticado.isSomenteProprios()
+                && (cliente.getVendedor() == null
+                        || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
+            throw new RecursoNaoEncontradoException("Cliente não encontrado.");
+        }
+
+        String cpfCnpj = normalizarDocumento(request.cpfCnpj());
+        if (!documentoValido(cpfCnpj)) {
+            throw new ConflitoException("CPF/CNPJ inválido.");
+        }
+        if (clienteRepository.existsByCpfCnpjAndIdNot(cpfCnpj, id)) {
+            throw new ConflitoException("Já existe um cliente cadastrado com este CPF/CNPJ.");
+        }
+
+        cliente.setNome(request.nome().trim());
+        cliente.setTelefone(request.telefone().trim());
+        cliente.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
+        cliente.setCpfCnpj(cpfCnpj);
+        cliente.setBancoPreferencia(normalizarOpcional(request.bancoPreferencia()));
+        cliente.setDataNascimento(request.dataNascimento());
+        cliente.setCidade(normalizarOpcional(request.cidade()));
+        cliente.setOrigemLead(request.origemLead().trim());
+        boolean consentimentoAlterado = aplicarConsentimentos(cliente, request);
+        Cliente salvo = clienteRepository.save(cliente);
+        atividadeEventPublisher.publicar(
+                autenticado, salvo.getId(), TipoAtividade.LEAD_EDITADO,
+                "CLIENTE", salvo.getId().toString(), "Dados do lead atualizados.",
+                Map.of("camposAtualizados", List.of(
+                        "nome", "telefone", "email", "cpfCnpj", "dataNascimento", "cidade", "origemLead")));
+        if (consentimentoAlterado) {
+            publicarConsentimentoAlterado(salvo, autenticado);
+        }
+        return ClienteResposta.from(salvo);
+    }
+
+    private boolean aplicarConsentimentos(Cliente cliente, ClienteRequest request) {
+        boolean whatsappAnterior = cliente.isWhatsappAutorizado();
+        boolean marketingAnterior = cliente.isMarketingAutorizado();
+        boolean optOutAnterior = cliente.isOptOut();
+        String baseLegalAnterior = cliente.getBaseLegal();
+
+        boolean whatsappAutorizado = request.whatsappAutorizado() == null
+                ? whatsappAnterior
+                : request.whatsappAutorizado();
+        boolean optOut = request.optOut() == null ? optOutAnterior : request.optOut();
+        boolean marketingAutorizado = request.marketingAutorizado() == null
+                ? marketingAnterior
+                : request.marketingAutorizado();
+        if (optOut) {
+            marketingAutorizado = false;
+        }
+        String baseLegal = request.baseLegal() == null ? baseLegalAnterior : request.baseLegal();
+
+        Instant agora = Instant.now();
+        if (whatsappAutorizado && !whatsappAnterior) {
+            cliente.setWhatsappAutorizadoEm(agora);
+            cliente.setWhatsappOrigemAceite("CADASTRO_MANUAL");
+        }
+        if (marketingAutorizado && !marketingAnterior) {
+            cliente.setMarketingAutorizadoEm(agora);
+        }
+        if (optOut && !optOutAnterior) {
+            cliente.setOptOutEm(agora);
+        }
+
+        cliente.setWhatsappAutorizado(whatsappAutorizado);
+        cliente.setMarketingAutorizado(marketingAutorizado);
+        cliente.setOptOut(optOut);
+        cliente.setBaseLegal(baseLegal);
+
+        return whatsappAnterior != whatsappAutorizado
+                || marketingAnterior != marketingAutorizado
+                || optOutAnterior != optOut
+                || !Objects.equals(baseLegalAnterior, baseLegal);
+    }
+
+    private void publicarConsentimentoAlterado(Cliente cliente, Usuario autenticado) {
+        atividadeEventPublisher.publicar(
+                autenticado, cliente.getId(), TipoAtividade.CONSENTIMENTO_ALTERADO,
+                "CLIENTE", cliente.getId().toString(), "Consentimentos de contato atualizados.",
+                Map.of(
+                        "whatsappAutorizado", cliente.isWhatsappAutorizado(),
+                        "marketingAutorizado", cliente.isMarketingAutorizado(),
+                        "optOut", cliente.isOptOut()));
     }
 
     @Transactional(readOnly = true)
     public List<ClienteResposta> listar(Usuario autenticado) {
-        List<Cliente> clientes = autenticado.getPerfil() == Perfil.ADMIN
-                ? clienteRepository.findAll()
-                : clienteRepository.findAllByVendedor_Id(autenticado.getId());
+        List<Cliente> clientes = autenticado.isSomenteProprios()
+                ? clienteRepository.findAllByVendedor_Id(autenticado.getId())
+                : clienteRepository.findAll();
         return clientes.stream()
                 .map(ClienteResposta::from)
                 .toList();
@@ -79,11 +183,11 @@ public class ClienteService {
     public List<ClienteResposta> listarAniversariantes(Usuario autenticado) {
         LocalDate hoje = LocalDate.now();
         LocalDate limite = hoje.plusDays(7);
-        List<Cliente> clientes = autenticado.getPerfil() == Perfil.ADMIN
-                ? clienteRepository.findAllByDataNascimentoNotNull()
-                : clienteRepository.findAllByVendedor_Id(autenticado.getId()).stream()
+        List<Cliente> clientes = autenticado.isSomenteProprios()
+                ? clienteRepository.findAllByVendedor_Id(autenticado.getId()).stream()
                         .filter(cliente -> cliente.getDataNascimento() != null)
-                        .toList();
+                        .toList()
+                : clienteRepository.findAllByDataNascimentoNotNull();
         return clientes.stream()
                 .filter(cliente -> estaNoIntervaloAniversario(cliente.getDataNascimento(), hoje, limite))
                 .sorted((a, b) -> MonthDay.from(a.getDataNascimento()).compareTo(MonthDay.from(b.getDataNascimento())))
@@ -105,14 +209,22 @@ public class ClienteService {
     public ClienteResposta moverEtapaFunil(UUID id, EtapaFunil novaEtapa, Usuario autenticado) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado."));
-        if (autenticado.getPerfil() != Perfil.ADMIN
+        if (autenticado.isSomenteProprios()
                 && (cliente.getVendedor() == null
                         || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
             throw new RecursoNaoEncontradoException("Cliente não encontrado.");
         }
-        validarTransicaoFunil(cliente.getEtapaFunil(), novaEtapa);
+        EtapaFunil etapaAnterior = cliente.getEtapaFunil();
+        validarTransicaoFunil(etapaAnterior, novaEtapa);
         cliente.setEtapaFunil(novaEtapa);
-        return ClienteResposta.from(clienteRepository.save(cliente));
+        Cliente salvo = clienteRepository.save(cliente);
+        if (etapaAnterior != novaEtapa) {
+            atividadeEventPublisher.publicar(
+                    autenticado, salvo.getId(), TipoAtividade.ETAPA_ALTERADA,
+                    "CLIENTE", salvo.getId().toString(), "Etapa do lead alterada.",
+                    Map.of("de", etapaAnterior.name(), "para", novaEtapa.name()));
+        }
+        return ClienteResposta.from(salvo);
     }
 
     private void validarTransicaoFunil(EtapaFunil etapaAtual, EtapaFunil novaEtapa) {
@@ -140,17 +252,21 @@ public class ClienteService {
     public void excluir(UUID id, Usuario autenticado) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado."));
-        if (autenticado.getPerfil() != Perfil.ADMIN
+        if (autenticado.isSomenteProprios()
                 && (cliente.getVendedor() == null
                         || !cliente.getVendedor().getId().equals(autenticado.getId()))) {
             throw new RecursoNaoEncontradoException("Cliente não encontrado.");
         }
         clienteRepository.delete(cliente);
+        atividadeEventPublisher.publicar(
+                autenticado, cliente.getId(), TipoAtividade.LEAD_EXCLUIDO,
+                "CLIENTE", cliente.getId().toString(), "Lead excluído.",
+                Map.of("etapa", cliente.getEtapaFunil().name()));
     }
 
     private String normalizarDocumento(String documento) {
         String normalizado = normalizarOpcional(documento);
-        return normalizado == null ? null : normalizado.replaceAll("[.\\-/\\s]", "");
+        return normalizado == null ? null : normalizado.replaceAll("\\D", "");
     }
 
     private String normalizarOpcional(String valor) {

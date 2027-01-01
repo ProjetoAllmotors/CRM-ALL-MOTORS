@@ -1,6 +1,7 @@
 package br.projetos.allmotors_api.usuario.service;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -51,9 +52,9 @@ class UsuarioServiceTest {
         when(repository.countByPerfilAndAtivoTrue(Perfil.ADMIN)).thenReturn(1L);
 
         var req = new br.projetos.allmotors_api.usuario.dto.UsuarioAtualizacaoRequest(
-                "Admin", "admin@allmotors.com.br", Perfil.FUNCIONARIO, null);
+                "Admin", "admin@allmotors.com.br", Perfil.CONSULTOR, null);
 
-        assertThrows(RegraNegocioException.class,
-                () -> service.atualizar(2L, req, 99L));
+        assertNotNull(assertThrows(RegraNegocioException.class,
+            () -> service.atualizar(2L, req, 99L)));
     }
 }

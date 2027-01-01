@@ -45,14 +45,14 @@ class VendedorInicialConfigTest {
         org.junit.jupiter.api.Assertions.assertEquals("Rafael Mendes", criado.getNome());
         org.junit.jupiter.api.Assertions.assertEquals("vendedor@allmotors.com.br", criado.getEmail());
         org.junit.jupiter.api.Assertions.assertEquals("hash-vendedor", criado.getSenhaHash());
-        org.junit.jupiter.api.Assertions.assertEquals(Perfil.FUNCIONARIO, criado.getPerfil());
+        org.junit.jupiter.api.Assertions.assertEquals(Perfil.CONSULTOR, criado.getPerfil());
         org.junit.jupiter.api.Assertions.assertTrue(criado.isAtivo());
     }
 
     @Test
     void naoAlteraVendedorExistenteSemReset() {
         Usuario vendedor = new Usuario();
-        vendedor.setPerfil(Perfil.FUNCIONARIO);
+        vendedor.setPerfil(Perfil.CONSULTOR);
         vendedor.setAtivo(true);
         when(repository.findByEmailIgnoreCase("vendedor@allmotors.com.br")).thenReturn(Optional.of(vendedor));
 
@@ -77,7 +77,7 @@ class VendedorInicialConfigTest {
     void resetaVendedorSomenteComFlagExplicita() {
         ReflectionTestUtils.setField(config, "resetVendedor", true);
         Usuario vendedor = new Usuario();
-        vendedor.setPerfil(Perfil.FUNCIONARIO);
+        vendedor.setPerfil(Perfil.CONSULTOR);
         vendedor.setAtivo(true);
         when(repository.findByEmailIgnoreCase("vendedor@allmotors.com.br")).thenReturn(Optional.of(vendedor));
 

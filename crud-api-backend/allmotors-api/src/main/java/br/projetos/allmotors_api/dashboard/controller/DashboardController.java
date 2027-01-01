@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 import br.projetos.allmotors_api.cliente.model.EtapaFunil;
 import br.projetos.allmotors_api.cliente.repository.ClienteRepository;
 import br.projetos.allmotors_api.pedido.repository.PedidoRepository;
-import br.projetos.allmotors_api.perfil.Perfil;
 import br.projetos.allmotors_api.proposta.model.PropostaStatus;
 import br.projetos.allmotors_api.proposta.repository.PropostaRepository;
 import br.projetos.allmotors_api.testride.model.TestRideStatus;
@@ -33,27 +32,29 @@ public class DashboardController {
     @GetMapping("/resumo")
     public ResponseEntity<Map<String, Object>> obterResumo(
             @AuthenticationPrincipal Usuario autenticado) {
-        boolean admin = autenticado.getPerfil() == Perfil.ADMIN;
+        boolean somenteProprios = autenticado.isSomenteProprios();
         Long vendedorId = autenticado.getId();
-        long totalLeads = admin ? clienteRepository.count() : clienteRepository.countByVendedor_Id(vendedorId);
-        long testRidesAgendados = admin
-                ? testRideRepository.countByStatus(TestRideStatus.AGENDADO)
-                : testRideRepository.countByVendedor_IdAndStatus(vendedorId, TestRideStatus.AGENDADO);
-        long propostasAbertas = admin
-                ? propostaRepository.countByStatus(PropostaStatus.EM_ANALISE)
-                : propostaRepository.countByVendedor_IdAndStatus(vendedorId, PropostaStatus.EM_ANALISE);
-        long vendasFechadas = admin ? pedidoRepository.count() : pedidoRepository.countByVendedor_Id(vendedorId);
-        BigDecimal faturamentoTotal = (admin
-                ? pedidoRepository.somarFaturamentoTotal()
-                : pedidoRepository.somarFaturamentoPorVendedor(vendedorId)).orElse(BigDecimal.ZERO);
+        long totalLeads = somenteProprios ? clienteRepository.countByVendedor_Id(vendedorId) : clienteRepository.count();
+        long testRidesAgendados = somenteProprios
+                ? testRideRepository.countByVendedor_IdAndStatus(vendedorId, TestRideStatus.AGENDADO)
+                : testRideRepository.countByStatus(TestRideStatus.AGENDADO);
+        long propostasAbertas = somenteProprios
+                ? propostaRepository.countByVendedor_IdAndStatus(vendedorId, PropostaStatus.EM_ANALISE)
+                : propostaRepository.countByStatus(PropostaStatus.EM_ANALISE);
+        long vendasFechadas = somenteProprios
+                ? pedidoRepository.countByVendedor_Id(vendedorId)
+                : pedidoRepository.count();
+        BigDecimal faturamentoTotal = (somenteProprios
+                ? pedidoRepository.somarFaturamentoPorVendedor(vendedorId)
+                : pedidoRepository.somarFaturamentoTotal()).orElse(BigDecimal.ZERO);
 
         Map<EtapaFunil, Long> funil = Map.of(
-                EtapaFunil.NOVO_LEAD, contarClientes(admin, vendedorId, EtapaFunil.NOVO_LEAD),
-                EtapaFunil.QUALIFICACAO, contarClientes(admin, vendedorId, EtapaFunil.QUALIFICACAO),
-                EtapaFunil.TEST_RIDE, contarClientes(admin, vendedorId, EtapaFunil.TEST_RIDE),
-                EtapaFunil.PROPOSTA, contarClientes(admin, vendedorId, EtapaFunil.PROPOSTA),
-                EtapaFunil.FECHAMENTO, contarClientes(admin, vendedorId, EtapaFunil.FECHAMENTO),
-                EtapaFunil.POS_VENDA, contarClientes(admin, vendedorId, EtapaFunil.POS_VENDA));
+                EtapaFunil.NOVO_LEAD, contarClientes(somenteProprios, vendedorId, EtapaFunil.NOVO_LEAD),
+                EtapaFunil.QUALIFICACAO, contarClientes(somenteProprios, vendedorId, EtapaFunil.QUALIFICACAO),
+                EtapaFunil.TEST_RIDE, contarClientes(somenteProprios, vendedorId, EtapaFunil.TEST_RIDE),
+                EtapaFunil.PROPOSTA, contarClientes(somenteProprios, vendedorId, EtapaFunil.PROPOSTA),
+                EtapaFunil.FECHAMENTO, contarClientes(somenteProprios, vendedorId, EtapaFunil.FECHAMENTO),
+                EtapaFunil.POS_VENDA, contarClientes(somenteProprios, vendedorId, EtapaFunil.POS_VENDA));
 
         return ResponseEntity.ok(Map.of(
                 "totalLeads", totalLeads,
@@ -64,9 +65,9 @@ public class DashboardController {
                 "funil", funil));
     }
 
-    private long contarClientes(boolean admin, Long vendedorId, EtapaFunil etapa) {
-        return admin
-                ? clienteRepository.countByEtapaFunil(etapa)
-                : clienteRepository.countByVendedor_IdAndEtapaFunil(vendedorId, etapa);
+    private long contarClientes(boolean somenteProprios, Long vendedorId, EtapaFunil etapa) {
+        return somenteProprios
+                ? clienteRepository.countByVendedor_IdAndEtapaFunil(vendedorId, etapa)
+                : clienteRepository.countByEtapaFunil(etapa);
     }
 }

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,14 +32,12 @@ public class CatalogoVeiculoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CatalogoVeiculoResposta> criar(@Valid @RequestBody CatalogoVeiculoRequest request) {
         CatalogoVeiculoResposta criado = service.criar(request);
         return ResponseEntity.created(URI.create("/api/v1/catalogo/" + criado.id())).body(criado);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CatalogoVeiculoResposta> atualizar(
             @PathVariable UUID id,
             @Valid @RequestBody CatalogoVeiculoRequest request) {

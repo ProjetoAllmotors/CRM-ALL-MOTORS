@@ -19,7 +19,7 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 export function TestRidesPage() {
   const [activeTab, setActiveTab] = useState<'agenda' | 'frota'>('agenda')
   const { openTestRide } = useQuickActions()
-  const { role } = useUserRole()
+  const { activeProfileOnlyOwn } = useUserRole()
   const { selectedDate } = useDateFilter()
   const ridesQuery = useQuery({ queryKey: crmQueryKeys.testRides, queryFn: crmService.listarTestRides })
   const catalogQuery = useQuery({ queryKey: crmQueryKeys.catalogo, queryFn: crmService.listarCatalogo })
@@ -36,7 +36,7 @@ export function TestRidesPage() {
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
         <div>
           <h1 className="font-heading text-[28px] font-semibold tracking-tight">Test-Rides &amp; catálogo</h1>
-          <p className="mt-1 text-sm text-slate-400">{role === 'admin' ? 'Agenda e veículos disponíveis.' : 'Sua agenda de test rides e veículos disponíveis.'}</p>
+          <p className="mt-1 text-sm text-slate-400">{activeProfileOnlyOwn ? 'Sua agenda de test rides e veículos disponíveis.' : 'Agenda e veículos disponíveis.'}</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={openTestRide} className="flex h-[38px] items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 text-xs font-medium text-white transition-colors hover:bg-brand-700">

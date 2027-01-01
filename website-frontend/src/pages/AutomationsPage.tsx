@@ -78,7 +78,7 @@ const channels = [
 export function AutomationsPage() {
   const [rules, setRules] = useState(initialRules);
   const [notice, setNotice] = useState("");
-  const { role } = useUserRole();
+  const { can } = useUserRole();
   const birthdaysQuery = useQuery({
     queryKey: [...crmQueryKeys.clientes, "aniversariantes"] as const,
     queryFn: crmService.listarAniversariantes,
@@ -192,7 +192,7 @@ export function AutomationsPage() {
         </article>
 
         <div className="space-y-5">
-          {role === "admin" && (
+          {can("MARKETING", 2) && (
           <article className="rounded-xl bg-elevated p-5">
             <div className="flex items-start justify-between">
               <div>
